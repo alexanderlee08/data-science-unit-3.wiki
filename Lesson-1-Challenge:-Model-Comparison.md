@@ -267,6 +267,7 @@ plt.show()
 This is interesting since there are so many vertical columns, perhaps because murder is limited to only 10.  Additionally, since there is only one data point at 6 murders, with a high population, that seems to throw knn off.  Let's check their relative accuracies:
 
 Linear Accuracy: 0.19 (+/- 0.40)
+
 KNN Weighted Accuracy: 0.04 (+/- 0.34)
 
 Again, the linear model is that much better, perhaps that one outlier at 6 is the problem.
@@ -282,6 +283,7 @@ This is the resulting graph and accuracy:
 ![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/L1%20models_pop_murder_weighted_limited_more.png)
 
 KNN Weighted Accuracy: -3.62 (+/- 10.47)
+
 Linear Accuracy: -4.78 (+/- 17.67)
 
 In this case, KNN seems more accurate, although since it is a larger value than the linear accuracy... Here the value at 6 murders can be included by KNN but it throws off the the accuracy due to the rigidity of the linear regressions' calculations.
