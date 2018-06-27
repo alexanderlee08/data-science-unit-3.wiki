@@ -266,6 +266,7 @@ plt.show()
 
 This is interesting since there are so many vertical columns, perhaps because murder is limited to only 10.  Additionally, since there is only one data point at 6 murders, with a high population, that seems to throw knn off.  Let's check their relative accuracies:
 
+
 Linear Accuracy: 0.19 (+/- 0.40)
 
 KNN Weighted Accuracy: 0.04 (+/- 0.34)
