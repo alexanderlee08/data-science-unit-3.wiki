@@ -97,3 +97,32 @@ Unweighted Accuracy: 0.07 (+/- 0.68)
 Weighted Accuracy: 0.17 (+/- 0.82)
 
 So it looks like we were able to fit the regression lines better to the data with these values: weighted, at 6 neighbors and unweighted at 3 neighbors.
+
+When we add in the second feature as well with this line (all other code remains the same):
+
+```python
+X = music[['loudness', 'duration']]
+```
+The charts that are generated are:
+
+![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/L1%20KNN%20regressionv2.png)
+
+The results are:
+```python
+#The maximum weighted k is at 13.
+print(max(nw_mean))
+#-0.23239601235703283
+
+#The maximum unweighted k is at 13.
+print(max(n_mean))
+#-0.3404098282003282
+
+print(st_[13])
+#0.7519014061220699
+
+print(st_w[13])
+#0.6665699812456222
+```
+
+So it appears that with two features this is even worse.
+
