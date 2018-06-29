@@ -19,18 +19,18 @@ print(uncertainty_of_medium)
 
 # Drill
 Algorithm(Observations, Outcome, Attributes)
-    Create a root node.
-    If all observations are 'A', label root node 'A' and return.
-    If all observations are 'B', label root node 'B' and return.
-    If no attributes return the root note labeled with the most common Outcome.
-    Otherwise, start:
-        For each value vi of each attribute ai, calculate the entropy.
-        The attribute ai and value vi with the lowest entropy is the best rule.
-        The attribute for this node is then ai
-            Split the tree to below based on the rule ai = vi
-            Observationsvi is the subset of observations with value vi
-            If Observationsvi is empty cap with node labeled with most common Outcome
-            Else at the new node start a subtree (Observationsvi, Target Outcome, Attributes - {ai}) and repeat the algorithm
+#1    Create a root node.
+#2   If all observations are 'A', label root node 'A' and return.
+#3    If all observations are 'B', label root node 'B' and return.
+#4   If no attributes return the root note labeled with the most common Outcome.
+#5   Otherwise, start:
+#6        For each value vi of each attribute ai, calculate the entropy.
+#7        The attribute ai and value vi with the lowest entropy is the best rule.
+#8        The attribute for this node is then ai
+#9            Split the tree to below based on the rule ai = vi
+#10            Observationsvi is the subset of observations with value vi
+#11            If Observationsvi is empty cap with node labeled with most common Outcome
+#12            Else at the new node start a subtree (Observationsvi, Target Outcome, Attributes - {ai}) and repeat the algorithm
 
 ```python
 import math
@@ -57,6 +57,7 @@ def majority(attributes, data, target):
             valFreq[tuple[index]] = 1
     max = 0
     major = ""
+#11
     for key in valFreq.keys():
         if valFreq[key]>max:
             max = valFreq[key]
@@ -85,6 +86,7 @@ def entropy(attributes, data, targetAttr):
 
     # Calculate the entropy of the data for the target attr
     for freq in valFreq.values():
+#6
         dataEntropy += (-freq/len(data)) * math.log(freq/len(data), 2) 
         
     return dataEntropy
@@ -123,6 +125,7 @@ def chooseAttr(data, attributes, target):
     maxGain = 0;
     for attr in attributes:
         newGain = gain(attributes, data, attr, target) 
+#7
         if newGain>maxGain:
             maxGain = newGain
             best = attr
@@ -151,8 +154,8 @@ def getExamples(data, attributes, best, val):
             examples.append(newEntry)
     examples.remove([])
     return examples
-
-def makeTree(data, attributes, target, recursion):
+#1
+def makeTree(data, attributes, target, recursion): 
     recursion += 1
     #Returns a new decision tree based on the examples given.
     data = data[:]
@@ -163,29 +166,37 @@ def makeTree(data, attributes, target, recursion):
     # default value. When checking the attributes list for emptiness, we
     # need to subtract 1 to account for the target attribute.
     if not data or (len(attributes) - 1) <= 0:
+#2, #4
         return default
     # If all the records in the dataset have the same classification,
     # return that classification.
+#3
     elif vals.count(vals[0]) == len(vals):
         return vals[0]
     else:
+#5
         # Choose the next best attribute to best classify our data
         best = chooseAttr(data, attributes, target)
         # Create a new decision tree/node with the best attribute and an empty
         # dictionary object--we'll fill that up next.
+#8
         tree = {best:{}}
     
         # Create a new decision tree/sub-node for each of the values in the
         # best attribute field
         for val in getValues(data, attributes, best):
             # Create a subtree for the current value under the "best" field
+#10
             examples = getExamples(data, attributes, best, val)
             newAttr = attributes[:]
+#9
             newAttr.remove(best)
+#10
             subtree = makeTree(examples, newAttr, target, recursion)
     
             # Add the new subtree to the empty dictionary object in our new
             # tree/node we just created.
+#12
             tree[best][val] = subtree
     
     return tree
