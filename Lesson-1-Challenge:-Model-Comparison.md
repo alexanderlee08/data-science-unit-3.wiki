@@ -69,222 +69,34 @@ Adj R-squared:0.5709017542679088
 ```
 
 Now KNN:
+
+First thing to do is to normalize the features.
 ```python
 from sklearn import neighbors
+from sklearn import preprocessing
+
+#Normalize the data
+x = df[['Population', 'Murder', 'Robbery']].values #returns a numpy array
+min_max_scaler = preprocessing.MinMaxScaler()
+x_scaled = min_max_scaler.fit_transform(x)
+df3 = pd.DataFrame(x_scaled) #Replace df with normalized values
+df3.rename(columns={0: 'Population', 1: 'Murder', 2: 'Robbery'}, inplace=True)
 
 knn = neighbors.KNeighborsRegressor(n_neighbors=6, weights='distance')
-X = df['Murder'].values.reshape(-1, 1)
-Y = df['Population'].values.reshape(-1, 1)
+X = df3['Murder'].values.reshape(-1, 1)
+Y = df3['Population'].values.reshape(-1, 1)
 knn.fit(X, Y)
-
-# Set up our prediction line.
-T = np.arange(0, max(df['Murder']), 0.1)[:, np.newaxis]
-
-# Trailing underscores are a common convention for a prediction.
-Y_ = knn.predict(T)
 ```
 
 We can compare their accuracy:
 ```python
 score_w = cross_val_score(model, X, Y, cv=5)
 print("Linear Accuracy: %0.2f (+/- %0.2f)" % (score_w.mean(), score_w.std() * 2))
-#Linear Accuracy: 0.42 (+/- 0.49)
+#Linear Accuracy: 0.55 (+/- 0.30)
 
 score_w = cross_val_score(knn, X, Y, cv=5)
 print("KNN Weighted Accuracy: %0.2f (+/- %0.2f)" % (score_w.mean(), score_w.std() * 2))
-#KNN Weighted Accuracy: 0.27 (+/- 0.59)
+#Weighted Accuracy: 0.57 (+/- 0.36)
 ```
 
-Linear regression has a greater accuracy is to be expected overall since in general, the graph will have an overall positive rise.  This discounts the non-linear "noise" towards the lower left of the graph.  This is perhaps due to the fact that the model KNN is weighted, so that outliers to the top right are discounted as they are so far away.
-
-```python
-fig, ax = plt.subplots(nrows=1,ncols=2, figsize=(10,5))
-plt.subplot(1,2,1)
-plt.scatter(df['Murder'], df['Population'])
-plt.xlabel("Murders")
-plt.ylabel("Population")
-axes = plt.gca()
-x_vals = np.array(axes.get_xlim())
-y_vals = 12612.72842152 + 5525.49160825 * x_vals
-plt.plot(x_vals, y_vals, '--')
-plt.title('Regression Line')
-
-plt.subplot(1,2,2)
-plt.scatter(X, Y, c='k', label='data')
-plt.ylim(0,300000)
-plt.xlabel("Murders")
-plt.ylabel("Population")
-plt.plot(T, Y_, c='g', label='prediction')
-plt.title('K=6, Weighted')
-plt.show()
-```
-
-![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/L1%20models_pop_murder_weighted.png)
-
-This trend is not unexpected since when looking at two highly correlated variables at .9889, we see the same kind of trend with the linear regression model doing well.
-
-```python
-regr = linear_model.LinearRegression()
-Y = df['Motor_vehicle_theft'].values.reshape(-1, 1)
-X = df['Robbery'].values.reshape(-1, 1) # 'Rape_revised', 'Rape_legacy', 'Robbery', 'Aggrevated_assault', 'Property_crime', 'Burglary', 'Larceny_theft']]
-model = regr.fit(X, Y)
-print('\nCoefficients: \n', regr.coef_)
-print('\nIntercept: \n', regr.intercept_)
-print('\nR-squared:')
-print(regr.score(X, Y))
-
-result = sm.ols(formula="Motor_vehicle_theft ~ Robbery", data=df).fit()
-print('\nR-squared:' + str(result.rsquared))
-print('\nAdj R-squared:' + str(result.rsquared_adj))
-
-Coefficients: 
- [[0.70477294]]
-
-Intercept: 
- [1.99252967]
-
-R-squared:
-0.9780131823475131
-
-R-squared:0.9780131823475131
-
-Adj R-squared:0.9779494524412741
-
-from sklearn import neighbors
-
-knn = neighbors.KNeighborsRegressor(n_neighbors=6, weights='distance')
-X = df['Robbery'].values.reshape(-1, 1)
-Y = df['Motor_vehicle_theft'].values.reshape(-1, 1)
-knn.fit(X, Y)
-
-# Set up our prediction line.
-T = np.arange(0, max(df['Robbery']), 0.1)[:, np.newaxis]
-
-# Trailing underscores are a common convention for a prediction.
-Y_ = knn.predict(T)
-
-fig, ax = plt.subplots(nrows=1,ncols=2, figsize=(10,5))
-plt.subplot(1,2,1)
-plt.scatter(X, Y)
-plt.xlabel("Robbery")
-plt.ylabel("Motor_vehicle_theft")
-axes = plt.gca()
-x_vals = np.array(axes.get_xlim())
-y_vals = 1.99252967 + 0.70477294 * x_vals
-plt.plot(x_vals, y_vals, '--')
-plt.title('Regression Line')
-
-plt.subplot(1,2,2)
-plt.scatter(X, Y, c='k', label='data')
-plt.ylim(0,1000)
-plt.xlabel("Robbery")
-plt.ylabel("Motor_vehicle_theft")
-plt.plot(T, Y_, c='g', label='prediction')
-plt.legend()
-plt.title('K=6, Weighted')
-plt.show()
-```
-
-![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/L1%20models_mvt_robbery.png)
-
-We can see their relative accuracies here:
-Linear regression: Accuracy: 0.93 (+/- 0.11)
-KNN: Weighted Accuracy: 0.74 (+/- 0.26)
-
-Since my theory is that the overall linear relationship of the variables makes the linear regression algorithm so much more accurate, I'm going to run the same modeling as above, but on a narrowed scope for Population and Murder, since those two variables show a vertical relationship.
-
-The additional line I will add in engineering the data is:
-```python
-df = df[df['Murder'] < 10]
-```
-
-Here is the code for running this new test:
-
-```python
-regr = linear_model.LinearRegression()
-Y = df['Population'].values.reshape(-1, 1)
-X = df['Murder'].values.reshape(-1, 1) # 'Rape_revised', 'Rape_legacy', 'Robbery', 'Aggrevated_assault', 'Property_crime', 'Burglary', 'Larceny_theft']]
-model = regr.fit(X, Y)
-print('\nCoefficients: \n', regr.coef_)
-print('\nIntercept: \n', regr.intercept_)
-print('\nR-squared:')
-print(regr.score(X, Y))
-
-result = sm.ols(formula="Population ~ Murder", data=df).fit()
-print('\nR-squared:' + str(result.rsquared))
-print('\nAdj R-squared:' + str(result.rsquared_adj))
-
-#results:
-Coefficients: 
- [[10939.70976262]]
-
-Intercept: 
- [11323.65341506]
-
-R-squared:
-0.2987933995621246
-
-R-squared:0.2987933995621245
-
-Adj R-squared:0.2967370752206644
-
-from sklearn import neighbors
-
-knn = neighbors.KNeighborsRegressor(n_neighbors=6, weights='distance')
-X = df['Murder'].values.reshape(-1, 1)
-Y = df['Population'].values.reshape(-1, 1)
-knn.fit(X, Y)
-
-# Set up our prediction line.
-T = np.arange(0, max(df['Murder']), 0.1)[:, np.newaxis]
-
-# Trailing underscores are a common convention for a prediction.
-Y_ = knn.predict(T)
-
-fig, ax = plt.subplots(nrows=1,ncols=2, figsize=(10,5))
-plt.subplot(1,2,1)
-plt.scatter(df['Murder'], df['Population'])
-plt.xlabel("Murders")
-plt.ylabel("Population")
-axes = plt.gca()
-x_vals = np.array(axes.get_xlim())
-y_vals = 12612.72842152 + 5525.49160825 * x_vals
-plt.plot(x_vals, y_vals, '--')
-plt.title('Regression Line')
-
-plt.subplot(1,2,2)
-plt.scatter(X, Y, c='k', label='data')
-plt.ylim(0,300000)
-plt.xlabel("Murders")
-plt.ylabel("Population")
-plt.plot(T, Y_, c='g', label='prediction')
-plt.title('K=6, Weighted')
-plt.show()
-```
-
-![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/L1%20models_pop_murder_weighted_limited.png)
-
-This is interesting since there are so many vertical columns, perhaps because murder is limited to only 10.  Additionally, since there is only one data point at 6 murders, with a high population, that seems to throw knn off.  Let's check their relative accuracies:
-
-
-Linear Accuracy: 0.19 (+/- 0.40)
-
-KNN Weighted Accuracy: 0.04 (+/- 0.34)
-
-Again, the linear model is that much better, perhaps that one outlier at 6 is the problem.
-
-When we run the same code again with the added restriction:
-
-```python
-df = df[(df['Murder'] < 10) & (df['Murder'] > 1)]
-```
-
-This is the resulting graph and accuracy:
-
-![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/L1%20models_pop_murder_weighted_limited_more.png)
-
-KNN Weighted Accuracy: -3.62 (+/- 10.47)
-
-Linear Accuracy: -4.78 (+/- 17.67)
-
-In this case, KNN seems more accurate, although since it is a larger value than the linear accuracy... Here the value at 6 murders can be included by KNN but it throws off the the accuracy due to the rigidity of the linear regressions' calculations.
+KNN has a greater weighted accuracy, because it can account for the high variance in the lower ranges.  We both know that robbery and murder are positively correlated with population because in general cities with more people have more crime overall.  If we were to limit the data beyond the initial values that have high variance (small cities may have lots of crime or none at all) I would expect linear regression to do better.  If we had data that was not so strongly correlated then we should see KNN doing better.
