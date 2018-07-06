@@ -142,4 +142,4 @@ print("--- %s seconds ---" % (time.time() - start_time))
 --- 17.15786623954773 seconds ---
 ```
 
-Clearly random forest takes much longer.
+Clearly random forest takes much longer, but it does not variate in results at all.
