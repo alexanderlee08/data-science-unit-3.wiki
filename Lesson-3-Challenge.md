@@ -440,6 +440,8 @@ When I try restricting the features Lasso has to work with to Murder and Violent
 
 ![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/L3%20Challenge%20Lasso%20distribution%202%20var.png)
 
+# Conclusion
+
 At this point it looks like Lasso Regression beats Ridge Regression because Ridge Regression's weighted outliers don't seem to be able to combat the complexity of multicolinearity.
 
 Lasso also beats Vanilla Logistic Regression.  Again, avoiding the confusion in the multicolinearity seems to be key.
