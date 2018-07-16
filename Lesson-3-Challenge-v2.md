@@ -1,5 +1,41 @@
 I try all three algorithms again, this time trying to cross validate
 
+#Vanilla Regression
+Here is a sample of the code.
+
+```python
+from sklearn import linear_model
+
+alpha = 0
+score = []
+params = []
+tolerance = 0
+scoring = 'neg_log_loss'
+best_score = 0
+this = 0
+    
+for k in range(1, 100):
+    tol = 0.005 * k
+    kfold = model_selection.KFold(n_splits=10, random_state=7)
+    model = LogisticRegression(tol = tol)
+    #scoring = 'roc_auc'
+    results = model_selection.cross_val_score(model, X_statsmod, t_Y, cv=kfold, scoring=scoring)
+    #print("Logloss: " + str((np.mean(results))) + ", " + str(np.std(results)))
+    this_score = np.mean(results)
+    score.append(np.mean(results))
+    if (this_score < best_score):
+        best_score = this_score
+        this = k - 1
+```
+I tried this with two different evaluation critiera.
+
+![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/L3%20Challenge%20Vanilla_neg_log.png)
+
+![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/L3%20Challenge%20Vanilla_roc.png)
+
+It looks as though roc auc gives the best accuracy at .002 tolerance.
+
+
 # Ridge Regression
 ```python
 from sklearn import linear_model
