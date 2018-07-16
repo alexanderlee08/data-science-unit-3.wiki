@@ -33,7 +33,7 @@ I tried this with two different evaluation critiera.
 
 ![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/L3%20Challenge%20Vanilla_roc.png)
 
-It looks as though roc auc gives the best accuracy at .002 tolerance.
+It looks as though roc auc gives the best accuracy at .01 tolerance.
 
 
 # Ridge Regression
