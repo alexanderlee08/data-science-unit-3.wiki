@@ -145,7 +145,7 @@ For brevity, I skip some of the values.  This still takes the better part of an 
 
 I try depths of 3, 6 and 9.  It appears that 9 does really well with the values reaching an a plateau around 1550.
 
-!()[https://github.com/alexanderlee08/data-science-unit-3/blob/master/L5%20n_depth.png)
+![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/L5%20n_depth.png)
 
 When I search for the minimum error with 9 trees, I get an N of 1600.  Running the tree with 1600 estimators at a depth of 9 yields this error rate:
 Training set accuracy:
