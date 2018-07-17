@@ -179,4 +179,4 @@ print("Accuracy: %.2f%% (%.2f%%)" % (results.mean()*100, results.std()*100))
 
 Accuracy: 75.49% (2.48%)
 
-We are looking at a difference of about 2%.
+We are looking at a difference of about 2%.  Further refinement can be done around 1400-1700 trees with different depths to find a better minimum error rate.
