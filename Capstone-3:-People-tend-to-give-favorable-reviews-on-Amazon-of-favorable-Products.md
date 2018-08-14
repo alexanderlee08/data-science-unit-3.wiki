@@ -186,6 +186,6 @@ Additionally this is what the same training data result target looks like:
 
 Now we can get to the algorithm evaluation.
 
-# Data Analysis
+# Model
 
 Since I do not know what the best solution will be I try a variety of settings aimed at finding better accuracy.  The goal here is to do feature selection and get the best features.  From there I will test to see if these features do in fact clear up the "noise" of unnecessary features.
