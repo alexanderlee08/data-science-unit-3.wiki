@@ -135,14 +135,63 @@ fit = lr.fit(t_X, t_Y.values.ravel())
 print('\n Percentage accuracy for 1')
 print(lr.score(v_X, v_Y.values.ravel()))
 
+pred_y_sklearn = lr.predict(v_X)
+print(log_loss(v_Y.values.ravel(), pred_y_sklearn))
+print(roc_auc_score(v_Y.values.ravel(), pred_y_sklearn))
+
 #results:
 Percentage accuracy for 1 #more than once
-0.8343886994641987
-Percentage accuracy for 2 #more than twice
-0.8343886994641987
-Percentage accuracy for 3 #more than thrice
-0.8304919629810034
+
+ Accuracy by helpfulness
+col_0  False  True 
+row_0              
+False    329    411
+True     339    974
+
+Accuracy: 0.6346809547004384
+Loss: 12.617804851296565
+ROC: 0.5978820337664021
+ 
+For 2 #more than twice
+
+ Accuracy by helpfulness
+col_0  False  True 
+row_0              
+False     26     54
+True      74   1899
+
+Accuracy: 0.9376522162688748
+Loss: 2.153444982347006
+ROC: 0.6161751152073732
+
+For 3 #more than thrice
+
+ Accuracy by helpfulness
+col_0  False  True 
+row_0              
+False     95    195
+True     153   1610
+
+Accuracy: 0.8304919629810034
+Loss: 5.8546597778060105
+ROC: 0.6375156375659012
+
+For 4 #more than four times
+
+Accuracy by helpfulness
+col_0  False  True 
+row_0              
+False    329    411
+True     339    974
+
+Accuracy: 0.6346809547004384
+Loss: 12.617804851296565
+ROC: 0.5978820337664021
+
 ```
+You can see a chart of this data here: 
+
+![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/comparison%20of%20data.png)
 
 Apparently the accuracy for words three and more times is about .4% greater than only including words that show up four times or more.
 
