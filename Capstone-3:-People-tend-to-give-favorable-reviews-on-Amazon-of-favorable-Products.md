@@ -79,7 +79,7 @@ import string
 
 def remove_punctuations(text):
     for punctuation in string.punctuation:
-        text = text.replace(punctuation, '')
+        text = text.replace(punctuation, '').replace('\n', ' ').replace('\r', '')
     return text
 
 df['reviewText'] = df['reviewText'].apply(lambda x: [remove_punctuations(y) for y in x])
@@ -120,11 +120,15 @@ good
 pedal
 ```
 
-For words that show up too infrequently and thus could confuse the algorithm, I run a simple logistic regression at different thresholds of commonality (such as more than once or twice) and see how accurate the logistic regression is.  I discover that the threshold is at 3.  This is the code for the threshold at 1, with results for 2 and 3.
+For words that show up too infrequently and thus could confuse the algorithm, I run a simple logistic regression at different thresholds of commonality (such as more than once or twice) and see how accurate the logistic regression is.  I discover that the threshold is at 3.  This is the code for the threshold at 1, with results for 2, 3 and 4.
+
+Here is a distribution of the words that appear in the reviews.
+
+![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/dist_words.png)
+
+The question asked is to find which words in the reviews can predict the overall rating of the product.  To find out specifically the threshold for what product we can use, we can use a simple logistic regression at various thresholds.
 
 ```python
-#value > 1 -- this only shows words that show up more than once.
-#add cross validation and different forms of accuracy logloss or area under 
 from sklearn.linear_model import LogisticRegression
 
 lr = LogisticRegression(C=1e9)
@@ -140,19 +144,19 @@ print(log_loss(v_Y.values.ravel(), pred_y_sklearn))
 print(roc_auc_score(v_Y.values.ravel(), pred_y_sklearn))
 
 #results:
-Percentage accuracy for 1 #more than once
+Percentage accuracy for 1 
 
  Accuracy by helpfulness
 col_0  False  True 
 row_0              
-False    329    411
-True     339    974
+False     10     21
+True      42   1980
 
-Accuracy: 0.6346809547004384
+Accuracy: 0.9693132001948368
 Loss: 12.617804851296565
 ROC: 0.5978820337664021
  
-For 2 #more than twice
+For 2 
 
  Accuracy by helpfulness
 col_0  False  True 
@@ -164,7 +168,7 @@ Accuracy: 0.9376522162688748
 Loss: 2.153444982347006
 ROC: 0.6161751152073732
 
-For 3 #more than thrice
+For 3
 
  Accuracy by helpfulness
 col_0  False  True 
@@ -176,7 +180,7 @@ Accuracy: 0.8304919629810034
 Loss: 5.8546597778060105
 ROC: 0.6375156375659012
 
-For 4 #more than four times
+For 4
 
 Accuracy by helpfulness
 col_0  False  True 
@@ -191,13 +195,15 @@ ROC: 0.5978820337664021
 ```
 You can see a chart of this data here: 
 
-![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/comparison%20of%20data.png)
+![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/comparison%20of%20datav2.png)
 
-Apparently the accuracy for words three and more times is about .4% greater than only including words that show up four times or more.
+From here we can see that different thresholds present different loads.  As we increase the threshold we should expect to see more true negatives appearing.  For lower thresholds, there would be too many true positives, so that true negatives are under represented.  Plotting the ratio of false to negative:
 
-So we run the algorithms with this dataset of words.  This leaves us with 6x120 words.  At 10,261 x 6,120 this is a more manageable 62,797,320 dataset which is by a factor of about one quarter, which for gradient boosting trees can be exponentially less because each data point doesn't need to be considered in terms of all the data points.
+![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/threshold%20.png)
 
-This is not bad.  Since logistic regression is the simplest algorithm in this case, we should try to beat it with more impressive algorithms. 83% is the accuracy to beat.
+When comparing log loss and area under the curve, you can see that a change in threshold creates a curve that is reflected with log loss.  So log loss appears to be the most accurate loss function we should use when creating our model.
+
+For a business case of finding good products (which is greater than 3, as 3 is the median), we end up with 6,120 unique words.  At 10,261 x 6,120 this is a more manageable 62,797,320 dataset which is by a factor of about one quarter, which for gradient boosting trees can be exponentially less because each data point doesn't need to be considered in terms of all the data points.
 
 From here we do the process of exploring all the different algorithms. 
 
@@ -233,8 +239,82 @@ Additionally this is what the same training data result target looks like:
 
 ![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/Screen%20Shot%202018-08-12%20at%2022.49.10.png)
 
-Now we can get to the algorithm evaluation.
-
-# Model
-
 Since I do not know what the best solution will be I try a variety of settings aimed at finding better accuracy.  The goal here is to do feature selection and get the best features.  From there I will test to see if these features do in fact clear up the "noise" of unnecessary features.
+
+# Model Construction
+
+We already ran a logistic regression with log loss above.  The values are a an accuracy of 83% and a log loss of 5.8546597778060105.
+
+## Lasso
+Since log loss penalizes incorrect results, we could use log loss with lasso in order to try and select features.
+
+```python
+alphalass4 = 0
+best_scorelass4 = 0
+i= 0
+for i in range(0, 11): 
+    if ((i % 2) == 1): 
+        j = float(int(i / 2)) + .7 
+    else: 
+        j = float(i / 2)
+    alpha = (10 ** j) / 100000
+    kfold = model_selection.KFold(n_splits=5, random_state=7)
+    model = LogisticRegression(penalty='l1', C = alpha)
+    scoring = 'neg_log_loss'
+    results = cross_val_score(model, t_X, t_Y, cv=kfold, scoring = scoring)
+
+
+    print(str(alpha) + " " + str(abs(np.mean(results))) + " " + str(np.std(results)))
+    
+    if (abs(np.mean(results)) > abs(best_scorelass3)):
+        alphalass4 = alpha
+        best_scorelass4 = abs(np.mean(results))
+
+#results
+1e-05 0.6931471805599452 0.0
+5.011872336272722e-05 0.6931471805599452 0.0
+0.0001 0.6931471805599452 0.0
+0.0005011872336272722 0.4063127497023797 0.0015474273798612088
+0.001 0.22078145156705253 0.005187146152408802
+0.005011872336272725 0.11087946379536391 0.011063415245555387
+0.01 0.1025750466671556 0.01273808549758748
+0.05011872336272725 0.09832708167373196 0.014972782392721961
+0.1 0.09165641317980563 0.0144053453602039
+0.5011872336272725 0.07697300910435886 0.009844634364122019
+1.0 0.08362240599753064 0.009578318638921656
+```
+
+The plot is here: 
+
+![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/lasso%20accuracy.png)
+
+Looking at this plot we see a steep dip in accuracy.  Since the load is off, this could be due to the algorithm not producing much results.  Looking more closely, it appears that Lasso can't help us since it rates all the predictions at .0005 to be true.  This is probably because the algorithm labels everything as being true, giving it a high accuracy at 87% (since 87% of the results are true).
+
+Lasso can't help us.
+
+## Random Forest and Support Vector Machines
+
+Neither of these two algorithms worked with the data either.
+
+```python
+rfc = ensemble.RandomForestClassifier()
+rfc.fit(t_X, t_Y.values.ravel())
+rfc_score = cross_val_score(rfc, v_X, v_Y, cv=5, scoring='neg_log_loss')
+print(np.mean(rfc_score))
+
+#result
+-1.3538331940032484
+
+from sklearn.svm import SVR
+svr = SVR()
+svr.fit(t_X,t_Y.values.ravel())
+svr_score = cross_val_score(svr, v_X, v_Y.values.ravel(), cv=5, scoring='neg_log_loss')
+print(np.mean(svr_score))
+
+#result
+0.3673992901180021
+```
+
+Neither of these preforms significantly better.  Let's move onto gradient boosting.
+
+## Gradient Boosting
