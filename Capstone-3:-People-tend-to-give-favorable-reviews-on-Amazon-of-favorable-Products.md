@@ -318,3 +318,76 @@ print(np.mean(svr_score))
 Neither of these preforms significantly better.  Let's move onto gradient boosting.
 
 ## Gradient Boosting
+
+Gradient Boosting presents a much better result.  Given the results above, it's likely that none of these words are strong indicators that a product will be good or bad.  For instance, "not good" could be in a review but since we are only examining single words, the presence of the word "good" does not necessary signify that a review of a product is positive (although it's often likely that a reviewer would simply write "bad" instead of "not good").  All the same, we will examine our features with Gradient Boosting.
+
+We will use XGBClassifier since it will perform significantly better on my single laptop.
+
+```python
+from sklearn.model_selection import KFold
+from xgboost import XGBClassifier
+
+bestX = 0
+best_estX = 0
+best_depthX = 0
+scoreX = list()
+falseX = list()
+accX = list()
+
+for j in range(0, 2):
+    maxi = (j + 1) * 3
+    scoreX.append(list())
+    falseX.append(list())
+    accX.append(list())
+    for i in range(0, 6):
+        esti = (i + 1) * 350
+        # k-fold cross validation evaluation of xgboost model
+        #2-8 for max depth
+        #shrinkage learning rate
+        xlf = XGBClassifier(max_depth=maxi,
+                           min_child_weight=1,
+                           learning_rate=0.1,
+                           n_estimators=esti,
+                           silent=True,
+                           objective='binary:logistic',
+                           gamma=0,
+                           max_delta_step=0,
+                           subsample=1,
+                           colsample_bytree=1,
+                           colsample_bylevel=1,
+                           reg_alpha=0,
+                           reg_lambda=0,
+                           scale_pos_weight=1,
+                           seed=1,
+                           missing=None)
+        
+        kfold = KFold(n_splits=5, random_state=7)
+        
+        this_score = cross_val_score(xlf, t_X, t_Y.values.ravel(), cv=kfold, scoring='neg_log_loss')
+        scoreX[j].append(this_score)
+            
+        xlf.fit(t_X, t_Y.values.ravel())
+        pred2 = xlf.predict(v_X)
+
+        cm = pd.crosstab(pred2, v_Y.values.ravel())
+        accX[j].append((cm[0][1] + cm[1][0]) / (cm[0][0] + cm[0][1] + cm[1][0] + cm[1][1]))
+        falseX[j].append(cm[0][1] + cm[1][0])
+        
+        print(str(maxi) + " " + str(esti) + " " + str(abs(np.mean(this_score))) + " " + str(cm[0][1] + cm[1][0]))
+
+#results
+3 350 0.3067791602182198 238
+3 700 0.30804305657204634 233
+3 1050 0.3145565127064766 232
+3 1400 0.32635847729240586 235
+3 1750 0.3391167721442285 241
+3 2100 0.35244821752758126 244
+6 350 0.3146639870843905 235
+6 700 0.3436926002348458 239
+6 1050 0.37332913893698394 240
+6 1400 0.40571516287116915 245
+6 1750 0.42921612964314715 243
+6 2100 0.45140907582834994 246
+```
+
+Here we can see that the best accuracy comes from a max depth of 3 with a sample size of 1050 even though it does not have the worst log loss.
