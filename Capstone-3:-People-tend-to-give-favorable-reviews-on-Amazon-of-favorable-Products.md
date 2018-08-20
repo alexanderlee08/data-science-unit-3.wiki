@@ -120,13 +120,13 @@ good
 pedal
 ```
 
-For words that show up too infrequently and thus could confuse the algorithm, I run a simple logistic regression at different thresholds of commonality (such as more than once or twice) and see how accurate the logistic regression is.  I discover that the threshold is at 3.  This is the code for the threshold at 1, with results for 2, 3 and 4.
+For words that show up too infrequently and thus could confuse the algorithm, I run a simple logistic regression at different thresholds of commonality (such as more than once or twice) and see how accurate the logistic regression is. 
 
 Here is a distribution of the words that appear in the reviews.
-
+###
 ![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/dist_words.png)
 
-The question asked is to find which words in the reviews can predict the overall rating of the product.  To find out specifically the threshold for what product we can use, we can use a simple logistic regression at various thresholds.
+The question asked is to find which words in the reviews can predict the overall rating of the product.  To find out specifically the threshold for what product we can use, we thought to use a simple logistic regression at various thresholds.  However this doesn't actually get rid of all the words with semantic meaning.  Instead, it is better to simply go through the list and manually decide what to keep.
 
 ```python
 from sklearn.linear_model import LogisticRegression
@@ -203,7 +203,7 @@ From here we can see that different thresholds present different loads.  As we i
 
 When comparing log loss and area under the curve, you can see that a change in threshold creates a curve that is reflected with log loss.  So log loss appears to be the most accurate loss function we should use when creating our model.
 
-For a business case of finding good products (which is greater than 3, as 3 is the median), we end up with 6,120 unique words.  At 10,261 x 6,120 this is a more manageable 62,797,320 dataset which is by a factor of about one quarter, which for gradient boosting trees can be exponentially less because each data point doesn't need to be considered in terms of all the data points.
+For a business case of finding good products we end up with 6,120 unique words.  At 10,261 x 6,120 this is a more manageable 62,797,320 dataset which is by a factor of about one quarter, which for gradient boosting trees can be exponentially less because each data point doesn't need to be considered in terms of all the data points.
 
 From here we do the process of exploring all the different algorithms. 
 
@@ -212,20 +212,28 @@ To prepare the data for the last part of feature engineering, I need to provide 
 
 ```python
 df2 = df.copy(deep=True)
-rawY = df2['overall'].apply(lambda x: x > 3.0)
-
+df2['rawY'] = df2['overall'].apply(lambda x: x > 3.0)
+df2 = df2.drop(['reviewerID', 'asin', 'reviewerName', 'overall', 'reviewText', 'summary', 'unixReviewTime', 'reviewTime', 'helpful'], axis=1)
+ 
 for key in wordfilter:
-    df2[str(key)] = df2['reviewText_snowball'].apply(lambda x: (key in x))
+    df2[str(key)] = df['reviewText_snowball'].apply(lambda x: (key in x))
+
+df2 = df2.drop(['reviewText_snowball'], axis=1)
     
-test = df2.copy(deep=True)
-test2 = test.drop(['reviewerID', 'asin', 'reviewerName', 'helpful', 'overall', 'reviewText', 'summary', 'unixReviewTime', 'reviewTime', 'reviewText_snowball', 'reviewText_lema'], axis=1).copy(deep=True)
+#we are only going to keep the columns that have words that seem to have general semantic meaning.  When initially running the tests, words like 'must' and 'it' made it through the filter and continued to be an influence in the predictive results.
 
-df_h = pd.DataFrame(np.array(rawY))
+columns = ['rawY', 'like', 'great', 'good', 'well', 'price', 'realli', 'littl', 'much', 'nice', 'time', 'qualiti', 'better', 'easi', 'recommend', 'love', 'high', 'perfect', 'best', 'enough', 'purchas', 'small', 'long', 'new', 'cheap', 'pretti', 'clean', 'fine', 'expect', 'solid', 'low', 'batteri', 'less', 'money', 'star', 'quit', 'worth', 'easili', 'cost', 'big', 'design', 'heavi', 'howev', 'help', 'old', 'expens', 'simpl', 'brand', 'definit', 'happi', 'bad', 'excel', 'sever', 'extra', 'amaz', 'gain', 'compar', 'break', 'prefer', 'bright', 'standard', 'delay', 'deal', 'care', 'featur', 'slight', 'classic', 'clear', 'longer', 'real', 'overdr', 'posit', 'easier', 'accur', 'comfort', 'wrong', 'drop', 'thick', 'valu', 'fair', 'short', 'least', 'boost', 'experi', 'inexpens', 'surpris', 'super', 'pay', 'cool', 'awesom', 'loud', 'decent', 'basic', 'simpli', 'strong', 'fast', 'pleas', 'larg', 'save', 'although', 'usual', 'origin', 'spend', 'plus', 'soft', 'secur', 'complaint', 'smooth', 'ok', 'regular', 'impress', 'requir', 'favorit', 'certain', 'smaller', 'lower', 'thin', 'improv', 'higher', 'hope', 'cheaper', 'thank', 'extrem', 'complet', 'worri', 'afford', 'proper', 'rate', 'true', 'disappoint', 'dollar', 'normal', 'flexibl', 'amount', 'plenti', 'matter', 'offer', 'lead', 'larger', 'unless', 'free', 'glad', 'beauti', 'portabl', 'balanc', 'wide', 'quiet', 'fun', 'damag', 'anyway', 'pitch', 'particular', 'steel', 'local', 'difficult', 'warm', 'avail', 'fantast', 'handi', 'support', 'condens', 'fix', 'suggest', 'budget', 'shape', 'loos', 'versatil', 'huge', 'tend', 'heavier', 'sell', 'upgrad', 'correct', 'lose', 'updat', 'paid', 'sweet', 'stabl', 'serious', 'reliabl', 'sensit', 'complain', 'limit', 'concern', 'market', 'stiff', 'round', 'instruct', 'fail', 'separ', 'miss', 'conveni', 'varieti', 'special', 'honest', 'satisfi', 'fuzz', 'broke', 'tini', 'deliv', 'bigger', 'tighten', 'enjoy', 'apart', 'sharp', 'advertis', 'annoy', 'lighter', 'fan', 'combin', 'unlik', 'otherwis', 'compact', 'mess', 'realiz', 'lost', 'older', 'appli', 'crank', 'perhap', 'cleaner', 'rich', 'imagin', 'monster', 'dynam', 'increas', 'abil', 'search', 'oper', 'hate', 'noisi', 'broken', 'wait', 'wow', 'deep', 'spent', 'pure', 'negat', 'shock', 'okay', 'invest', 'troubl', 'gold', 'comparison', 'minor', 'trust', 'poor', 'reduc', 'thicker', 'solut', 'sold', 'rough', 'interest', 'incred', 'hot', 'lightweight', 'brighter', 'altern', 'tough', 'speed', 'dead', 'signific', 'grab', 'playabl', 'safe', 'doubt', 'behind', 'seller', 'dirti', 'dark', 'suck', 'alon', 'equal', 'rare', 'unfortun', 'indic', 'bother', 'pass', 'suit', 'delux', 'truli', 'hesit', 'clariti', 'dirt', 'sent', 'adequ', 'shine', 'block', 'averag', 'harmon', 'appreci', 'precis', 'experienc', 'extens', 'china', 'tradit', 'smell', 'avoid', 'firm', 'nicer', 'subtl', 'squeez', 'regret', 'weak', 'necessari', 'faster', 'ideal', 'humid', 'bargain', 'mellow', 'weird', 'despit', 'flawless', 'thinner', 'minim', 'ultim', 'harder', 'hurt', 'fault', 'depth', 'detail', 'engag', 'wider', 'pleasant', 'loss', 'crack', 'agre', 'accuraci', 'warranti', 'wors', 'crap', 'crazi', 'modern', 'useless', 'terribl', 'gentl', 'stuck', 'superior', 'outstand', 'lifetim', 'interfer', 'excess', 'attract', 'stack', 'bonus', 'dull', 'late', 'transpar', 'sale', 'downsid', 'awkward', 'uniqu', 'pain', 'warn', 'hercul', 'shorter', 'happier', 'mistak', 'recogn', 'popular', 'plain', 'ahead', 'common', 'isol', 'wireless', 'closer', 'known', 'desir', 'max', 'besid', 'beyond', 'softer', 'flaw', 'usabl', 'remain', 'junk', 'hassl', 'anymor', 'accept', 'odd', 'respond', 'die', 'contain', 'dust', 'fat', 'wise', 'retain', 'pound', 'confid', 'strength', 'jump', 'busi', 'narrow', 'spec', 'benefit', 'resist', 'advantag', 'smoother', 'tall', 'ident', 'confus', 'blow', 'fool', 'horribl', 'slow', 'recomend', 'maintain', 'neat', 'student', 'stud', 'primari', 'enhanc', 'favor', 'exceed', 'bill', 'appar', 'potenti', 'kill', 'stabil', 'critic', 'pros', 'fab', 'suspect', 'regardless', 'lean', 'latenc', 'asid', 'fanci', 'imposs', 'overdriven', 'exp', 'fuse', 'fortun', 'primarili', 'harsh', 'dreadnought', 'decad', 'repair', 'decis', 'captur', 'rid', 'perman', 'chines', 'truss', 'flex', 'achiev', 'charg', 'respect', 'fragil', 'drawback', 'excit', 'difficulti', 'tighter', 'oppos', 'uncomfort', 'weigh', 'darker', 'biggest', 'famili', 'risk', 'substanti', 'dedic', 'ensur', 'superb', 'suffici', 'promis', 'distinct', 'skill', 'age', 'ridicul', 'hell', 'yeah', 'newer', 'aggress', 'sad', 'bent', 'reput', 'profil', 'stronger', 'lol', 'reli', 'skeptic', 'charm', 'group', 'belt', 'frustrat', 'unwant', 'compens', 'squeak', 'greater', 'latest', 'amateur', 'articul', 'starter', 'refund', 'unus', 'reissu', 'hybrid', 'prone', 'rogu', 'daisi', 'swell', 'static', 'effici', 'neither', 'easiest', 'restr', 'bet', 'unbeliev', 'passiv', 'lie', 'warmer', 'lowest', 'win', 'magic', 'compliment', 'rust', 'date', 'dream', 'sticki', 'cheapli', 'wellmad', 'compromis', 'casual', 'pricey', 'satur', 'multi', 'accident', 'familiar', 'cheapest', 'wet', 'winner', 'error', 'robust', 'warmth', 'slowli', 'silent', 'guarante', 'harm', 'relief', 'justifi', 'overpr', 'dramat', 'clearer', 'focus', 'novic', 'expert', 'minimum', 'judg', 'genuin', 'challeng', 'grant', 'fabric', 'highest', 'collaps', 'crash', 'authent', 'art', 'greatest', 'advanc', 'deserv', 'endless', 'young', 'terrif', 'accomplish', 'unbalanc', 'econom', 'suitabl', 'encount', 'lever', 'corrod', 'silk', 'stainless', 'sign', 'smart', 'ampeg', 'sparkl', 'effortless', 'creativ', 'cheer', 'success', 'intuit', 'surviv', 'worst', 'brilliant', 'cheapo', 'encourag', 'progress', 'famous', 'compet', 'delight', 'deeper', 'complex', 'knowledg', 'quieter', 'stubbi', 'tricki', 'ruin', 'delic', 'scream', 'realiti', 'quicker', 'accid', 'heavili', 'lubric', 'suffer', 'sooner', 'pleasur', 'simplic', 'blame', 'fuss', 'trash', 'damn', 'worthi', 'reccomend', 'impact', 'appropri', 'nobrain', 'dislik', 'occas', 'intelli', 'wherea', 'argu', 'opportun', 'hidden', 'thrill', 'insan', 'death', 'mild', 'cute', 'afraid', 'rigid', 'exclus', 'assort', 'hype', 'taller', 'realist', 'terror', 'intellitouch', 'harmoni', 'inspir', 'contrast', 'garbag', 'breakup', 'crunchi', 'destroy', 'drastic', 'hollow', 'determin', 'pricei', 'simpler', 'disturb', 'depress', 'fuzzi', 'strict', 'inconveni', 'ignor', 'sweati', 'curious', 'debat', 'newbi', 'worthless', 'minus', 'unexpect', 'optim', 'replic', 'unnecessari', 'lucki', 'crush', 'vice', 'prolong', 'intens', 'blind', 'percuss', 'fake', 'ill', 'massiv', 'goodi', 'degrad', 'discern', 'evalu', 'cheapi', 'miracl', 'unbeat', 'failur', 'incorrect', 'notabl', 'longest', 'greati', 'worthwhil', 'cramp', 'ordinari', 'inferior', 'stolen', 'countless', 'influenc', 'richer', 'beater', 'proud', 'upset', 'bomb', 'mighti', 'tradeoff', 'endors', 'dumb', 'bold', 'slightest', 'sick', 'unsur', 'dissapoint', 'sucker', 'lazi', 'disagre', 'flavor', 'brighten', 'valuabl', 'damp', 'problemat', 'lightn', 'complement', 'enthusiast', 'qualityi', 'generous', 'refus', 'precious', 'reject', 'discount', 'caveat', 'unlimit', 'nich', 'addon', 'dang', 'supris', 'idiot', 'shaft', 'albeit', 'smile', 'workabl', 'sacrific', 'inevit', 'welcom', 'indent', 'unpleas', 'shallow', 'indispens', 'nervous', 'wild', 'mediocr', 'fatten', 'looser', 'sharper', 'prize', 'finest', 'safer', 'lube', 'patienc', 'satisfact', 'loyal', 'surpass', 'intrigu', 'stink', 'stroke', 'messi', 'happili', 'deterior', 'godsend', 'cancel', 'reamer', 'ugli', 'suffic', 'substitut', 'clever', 'applaus', 'expans', 'insul', 'decreas', 'shortest', 'exagger', 'uneven', 'embarrass', 'malfunct', 'caution', 'deaden', 'freeli', 'eleg', 'muscl', 'earni', 'sexi', 'innov', 'fabul', 'inadvert', 'fatigu', 'humbl', 'unstabl', 'belov', 'genius', 'quirk', 'rigor', 'broad', 'admir', 'prematur', 'cheep', 'confess', 'rusti', 'shortcom', 'grace', 'boast', 'upward', 'disadvantag', 'tougher', 'consequ', 'tedious', 'reluct', 'flatten', 'lifeless', 'goodsound', 'struck', 'patient', 'sophist', 'nevertheless', 'award', 'priceth', 'priceless', 'unabl', 'wellbuilt', 'unfair', 'pedalit', 'noisey', 'problemi', 'wellknown', 'cooler', 'lightmedium', 'ancient', 'brillianc', 'brutal', 'largest', 'optimum', 'inexperienc', 'coolest', 'invalu', 'emphasi', 'exhibit', 'irrelev', 'intellig', 'concret', 'neutral', 'fewer', 'agil', 'relax', 'hardest', 'defeat', 'unsatisfi', 'downgrad', 'handsom', 'outweigh', 'mistaken', 'dispens', 'weaker', 'hazard', 'broader', 'dump', 'magnifi', 'jerk', 'grung', 'simplest', 'prici', 'trivial', 'ellipt', 'disast', 'merit', 'mesh', 'dissatisfi', 'conserv', 'exhaust', 'sweeter', 'lowpric', 'rougher', 'tortur', 'bulkier', 'miser', 'brightest', 'honesti', 'refurbish', 'lowcost', 'onehand', 'simplifi', 'illustr', 'increment', 'midgain', 'redund', 'crumbl', 'ingeni', 'fatal', 'obligatori', 'kudo', 'hero', 'discourag', 'butteri', 'lightest', 'confort', 'disabl', 'proprietari', 'subtleti', 'nonsens', 'notori', 'recom', 'reward', 'perfectlyi', 'ordinarili', 'compliant', 'unwrap', 'profici', 'inabl', 'dismiss', 'whilst', 'disapoint', 'unaccept', 'cleanest', 'unbear', 'sweetest', 'unnatur', 'squeaki', 'loyalti', 'conscious', 'hyper', 'highlight', 'meanwhil', 'obscur', 'liketh', 'lighten', 'contemporari', 'pointless', 'reliev', 'behold', 'unreli', 'nuisanc', 'noisei', 'thomastik', 'conspicu', 'cheat', 'simplei', 'descent', 'dissappoint', 'qualityth', 'occupi', 'slower', 'limitless', 'overlap', 'arguabl', 'convieni', 'affordablei', 'useful', 'throughth', 'liabil', 'abnorm', 'improp', 'disbelief', 'incent', 'punish', 'pleasent', 'unfamiliar', 'healthi', 'foolish', 'decept', 'lover', 'legend', 'youngster', 'suspici', 'imperfect', 'clearest', 'lessexpens', 'unlucki', 'magnific', 'secondhand', 'professionallook', 'purchasei', 'insult', 'errat', 'likei', 'grungi', 'astound', 'approv', 'elementari', 'bestsel', 'fastest', 'inconsist', 'discard', 'moneyi', 'complimentari', 'wellbalanc', 'sovereign', 'indistinguish', 'pricewhat', 'legibl', 'surpriz', 'enthusiasm', 'recognit']
 
-t_X = test2[test2.index % 5 != 0].copy(deep=True)
+df3 = pd.DataFrame(df2, columns=columns)
+
+df_h = pd.DataFrame(np.array(df3['rawY']))
+df_h.columns = ['overall_grade']
+df3 = df3.drop(['rawY'], axis=1)
+
+t_X = df3[df3.index % 5 != 0].copy(deep=True)
 t_Y = df_h[df_h.index % 5 != 0].copy(deep=True)
 
-v_X = test2[test2.index % 5 == 0].copy(deep=True)
+v_X = df3[df3.index % 5 == 0].copy(deep=True)
 v_Y = df_h[df_h.index % 5 == 0].copy(deep=True)
 ```
 
@@ -241,6 +249,22 @@ Additionally this is what the same training data result target looks like:
 
 Since I do not know what the best solution will be I try a variety of settings aimed at finding better accuracy.  The goal here is to do feature selection and get the best features.  From there I will test to see if these features do in fact clear up the "noise" of unnecessary features.
 
+One additional consideration:  The resulting targets are imbalanced.
+
+```python
+Counter(rawY)
+#Counter({False: 1239, True: 9022})
+```
+
+The ratio of neg to pos is 0.137330969.  All the initial runs of the training data resulted in features with a positive correlation being present, when in reality words that are both good and bad together should have accountability in determining which reviews are related to products that have a good rating overall.  Thus, we will run all our algorithms with a balancing algorithm.
+
+A sample list resulting from an earlier iteration is below.
+
+```python
+['great', 'also', 'love', 'it', 'perfect', 'pick', 'take', 'play', 'high', 'differ', 'realli', 'amaz', 'come', 'easi', 'well', 'acoust', 'chang', 'need', 'recommend', 'say', 'awesom', 'year', 'simpl', 'alway', 'qualiti', 'mani', 'excel', 'beauti', 'tuner', 'best', 'too', 'sturdi', 'buy', 'time', 'tool', 'fantast', 'banjo', 'new', 'made', 'order', 'happi', 'put', 'drop', 'loud', 'exact', 'look', 'smooth', 'durabl', 'everyth', 'plenti', 'pleas', 'nice', 'do', 'thank', 'these', 'far', 'enjoy', 'cabl', 'babi', 'rod', 'beat', 'fast', 'them', 'ever', 'right', 'channel', 'favorit', 'accur', 'glad', 'pack', 'solid', 'guy', 'instal', 'comfort', 'easili', 'tune', 'box', 'five', 'music', 'effect', 'power', 'touch', 'wonder', 'origin', 'drive', 'fender', 'long', 'everi', 'surpris', 'along', 'hand', 'local', 'ad', 'color', 'worth', 'add', 'free', 'super', 'believ', 'extrem', 'mix', 'without', 'brand', 'natur', 'the', 'tube', 'gain', 'space', 'black', 'on', 'player', 'overdr', 'allow', 'valu', 'electr']
+```
+
+
 # Model Construction
 
 We already ran a logistic regression with log loss above.  The values are a an accuracy of 83% and a log loss of 5.8546597778060105.
@@ -249,44 +273,56 @@ We already ran a logistic regression with log loss above.  The values are a an a
 Since log loss penalizes incorrect results, we could use log loss with lasso in order to try and select features.
 
 ```python
-alphalass4 = 0
-best_scorelass4 = 0
-i= 0
-for i in range(0, 11): 
-    if ((i % 2) == 1): 
-        j = float(int(i / 2)) + .7 
+from sklearn import model_selection
+#from sklearn.linear_model import LogisticRegression
+
+# Lasso
+alphalass = 0
+best_scorelass = 100
+bigscorelass = []
+paramslass = []
+# Large number of parameters.
+i=0
+for i in range(0, 7):
+    if ((i % 2) == 1):
+        j = float(int(i / 2)) + .7
     else: 
         j = float(i / 2)
-    alpha = (10 ** j) / 100000
+    alpha = (10 ** j) / 1000   
+    print(alpha)
     kfold = model_selection.KFold(n_splits=5, random_state=7)
     model = LogisticRegression(penalty='l1', C = alpha)
     scoring = 'neg_log_loss'
-    results = cross_val_score(model, t_X, t_Y, cv=kfold, scoring = scoring)
-
-
-    print(str(alpha) + " " + str(abs(np.mean(results))) + " " + str(np.std(results)))
-    
-    if (abs(np.mean(results)) > abs(best_scorelass3)):
-        alphalass4 = alpha
-        best_scorelass4 = abs(np.mean(results))
+    results = model_selection.cross_val_score(model, t_X, t_Y.values.ravel(), cv=kfold, scoring=scoring)
+    print(str(np.mean(results)) + " " + str(np.std(results)))
+    if (abs(np.mean(results)) < best_scorelass):
+            alphalass = alpha
+            best_scorelass = abs(np.mean(results))
+print(alphalass)
+print(best_scorelass)
 
 #results
-1e-05 0.6931471805599452 0.0
-5.011872336272722e-05 0.6931471805599452 0.0
-0.0001 0.6931471805599452 0.0
-0.0005011872336272722 0.4063127497023797 0.0015474273798612088
-0.001 0.22078145156705253 0.005187146152408802
-0.005011872336272725 0.11087946379536391 0.011063415245555387
-0.01 0.1025750466671556 0.01273808549758748
-0.05011872336272725 0.09832708167373196 0.014972782392721961
-0.1 0.09165641317980563 0.0144053453602039
-0.5011872336272725 0.07697300910435886 0.009844634364122019
-1.0 0.08362240599753064 0.009578318638921656
+0.001
+-0.4372705224855082 0.00855157523654758
+0.005011872336272722
+-0.372471169618546 0.01814304991475398
+0.01
+-0.36648479421695723 0.019681601761146722
+0.05011872336272722
+-0.34216513359076106 0.019321846221314224
+0.1
+-0.33026724935874313 0.018214218187093453
+0.5011872336272725
+-0.3141801438035274 0.021782038100687576
+1.0
+-0.3255538260967967 0.027250155758358575
+0.5011872336272725
+0.3141801438035274
 ```
 
 The plot is here: 
 
-![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/lasso%20accuracy.png)
+#![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/lasso%20accuracy.png)
 
 Looking at this plot we see a steep dip in accuracy.  Since the load is off, this could be due to the algorithm not producing much results.  Looking more closely, it appears that Lasso can't help us since it rates all the predictions at .0005 to be true.  This is probably because the algorithm labels everything as being true, giving it a high accuracy at 87% (since 87% of the results are true).
 
