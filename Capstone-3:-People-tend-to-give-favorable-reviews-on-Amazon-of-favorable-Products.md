@@ -20,16 +20,16 @@ summary: A summary of the review.
 unixReviewTime: A UNIX time stamp of when the review was made.  A unix time stamp is a unique date and time since 1900 used universally for all modern computers.
 reviewTime: The month, day and year when the review was made.
 
-There are a variety of questions possible. At first I had considered a data set, the larger Amazon Instant Video	5-core (37,126 reviews) which is 3x as big.  This proved too difficult due to the fact that I am still learning how to use these algorithms and I need to modify them as I played with them.  But unsupervised machine learning takes a long time to run. I thought my computer would be sufficient.  I have an 3GHz i7 MacBook Pro with 16 gigs of ram.  Unfortunately this proved not to be true as in playing with supervised machine learning took on the order of days to run.
+There are a variety of questions possible. At first I had considered a data set, the larger Amazon Instant Video	5-core (37,126 reviews) which is 3x as big.  This proved too difficult due to the fact that I am still learning how to use these algorithms and I need to modify them as I played with them.  Unsupervised machine learning takes a long time to run. I thought my computer would be sufficient.  I have an 3GHz i7 MacBook Pro with 16 gigs of ram.  Unfortunately this proved not to be true as in playing with supervised machine learning took on the order of days to run.
 
-I had thought at first to translate the ratings of the review itself into a ratio between 0 and 1 and then determine which key words would be most relevant to rating of the review.  But then I decided that instead of a Regression problem, I it might be easier to do a binary regression as to whether the review was helpful or not.  This changed to become whether the review was helpful.   continued to simplify my hypothesis. I then took to trying to see if reviews that had more than 3 people thinking them helpful.  My mentor helpfully noticed that I was having too much trouble running algorithms due to how long they took and the number of mistakes I was making.  He suggested instead I try to find out if overall ratings of the product about 3 had key words.  He rightly pointed out that whether a review was helpful or not due to key word was essentially random as a helpful review could spell out that a product as bad as good.  Thus, the two models of words describing good and bad were of mixed judgement.
+I had thought at first to translate the ratings of the review itself into a ratio between 0 and 1 and then determine which key words would be most relevant to rating of the review.  But then I decided that instead of a regression problem, it might be easier to do a logistic regression as to whether the review was helpful or not.  My mentor helpfully noticed that I was having too much trouble running algorithms due to how long they took and the number of mistakes I was making.  He suggested instead I try to find out if overall ratings of the product about 3 had key words.  He rightly pointed out that whether a review was helpful or not due to key word was essentially random as a helpful review could spell out that a product as bad as good.  Thus, the two models of words describing good and bad were of mixed judgement. So my hypothesis changed to become whether the words in the review could predict whether or not the overall product review was above average (greater than 3 out of 5). 
 
 It might have been a good problem to see if longer reviews were helpful.  But I ended up following his suggestion as to seeing if a product had a higher rating due to the reviews.
 
-It is unclear whether or not higher rated products spurred better reviews or if better reviews gave people favorable impressions of products.  Since we value products on their use, I would have to assume that higher ratings and higher overall products correlated.  This would suggest that atleast when products are higher rated, that people are essentially truthfully in rating it -- or at least that most basically agree with each other as to what constitutes a better rated product.
+It is unclear whether or not higher rated products spurred better reviews or if better reviews gave people favorable impressions of products.  Since we value products on their use, I would have to assume that higher ratings and higher overall products correlated.  If they are correlated this would suggest that when products are rated higher, that people are truthfully in their ratings and that people basically agree with each other as to what constitutes a better rated product.
 
 # Data Engineering
-To analyze the data, I first had to read the data and then scrub it of non-linguistic features.  Since I was doing text mining, I first had to standardize what the data is.  With some help from my mentor I went ahead to remove all the numbers, make the text lower case, remove the stop words which have less assessment of judgement, remove punctuations, transform all the words into their stem, and then assess their frequency.
+To analyze the data, I first had to read the data and then scrub it of non-linguistic features.  Since I was doing text mining, I first had to standardize what the data is so the algorithms can read it.  With some help from my mentor I went ahead to remove all the numbers, make the text lower case, remove the stop words which have less assessment of judgement, remove punctuations, transform all the words into their stem, and then assess their frequency.
 
 The code for all this is below:
 ```python
@@ -48,11 +48,13 @@ from nltk.corpus import stopwords
 nltk.download('stopwords')
 nltk.download('wordnet')
 
+#function to read the file
 def parse(path):
   g = gzip.open(path, 'rb')
   for l in g:
     yield eval(l)
 
+#function to return a dataframe
 def getDF(path):
   i = 0
   df = {}
@@ -62,11 +64,13 @@ def getDF(path):
   return pd.DataFrame.from_dict(df, orient='index')
 
 df = getDF('Google Drive/Python/reviews_Musical_Instruments_5.json.gz')
-df.fillna(0)
 
+#here we get rid of bad data (blanks), remove numbers and make everything lower case
+df.fillna(0)
 df['reviewText'] = df['reviewText'].str.replace('\d+', '')
 df['reviewText'] = df['reviewText'].str.lower().str.split()
 
+#here we standardize the words so that prefix and suffixes don't confuse the algorithms
 from stop_words import get_stop_words
 from nltk.corpus import stopwords
 
@@ -77,6 +81,7 @@ df['reviewText'] = df['reviewText'].apply(lambda x: [item for item in x if item 
 
 import string
 
+#now we remove the punctuation and line breaks.
 def remove_punctuations(text):
     for punctuation in string.punctuation:
         text = text.replace(punctuation, '').replace('\n', ' ').replace('\r', '')
@@ -96,6 +101,7 @@ from collections import Counter
 
 words = list()
 
+#now we separate each word out, and count the number of unique words.
 df['reviewText_snowball'].apply(lambda x: words.extend(x))
 
 wordnumber = Counter(words)
@@ -205,12 +211,15 @@ When comparing log loss and area under the curve, you can see that a change in t
 
 For a business case of finding good products we end up with 6,120 unique words.  At 10,261 x 6,120 this is a more manageable 62,797,320 dataset which is by a factor of about one quarter, which for gradient boosting trees can be exponentially less because each data point doesn't need to be considered in terms of all the data points.
 
+Initially I had thought this would limit enough words, but the dataset is very specialized, as it deals with reviews of musical instruments.  So in order to better parse down the text, this has to be done by hand since words that are common in musical genres (like jazz, guitar, chord) need to be removed since those words do not add any semantic content to our feature set.
+
 From here we do the process of exploring all the different algorithms. 
 
 To prepare the data for the last part of feature engineering, I need to provide binary features that spell out whether or not a word shows up in a review.  I also need to split it into testing and training data. 
  Here is the code.
 
 ```python
+#Here I drop the irrelevant columns, add the target result column as "rawY" and add all the needed logistical features as columns showing "True" if that word shows up in this row, otherwise it is "False".
 df2 = df.copy(deep=True)
 df2['rawY'] = df2['overall'].apply(lambda x: x > 3.0)
 df2 = df2.drop(['reviewerID', 'asin', 'reviewerName', 'overall', 'reviewText', 'summary', 'unixReviewTime', 'reviewTime', 'helpful'], axis=1)
@@ -220,10 +229,11 @@ for key in wordfilter:
 
 df2 = df2.drop(['reviewText_snowball'], axis=1)
     
-#we are only going to keep the columns that have words that seem to have general semantic meaning.  When initially running the tests, words like 'must' and 'it' made it through the filter and continued to be an influence in the predictive results.
+#we are only going to keep the columns that have words that seem to have general semantic meaning.  When initially running the tests, words like 'must' and 'it' made it through the filter and continued to be an influence in the predictive results.  Also, as mentioned before, words common to our dataset have been removed by hand, as well as words that are not captured in the stop word set.  Editing this feature set by hand drops the feature count by 1/6 (from 6122 columns to 997, making it even more manageable for my notebook)
 
 columns = ['rawY', 'like', 'great', 'good', 'well', 'price', 'realli', 'littl', 'much', 'nice', 'time', 'qualiti', 'better', 'easi', 'recommend', 'love', 'high', 'perfect', 'best', 'enough', 'purchas', 'small', 'long', 'new', 'cheap', 'pretti', 'clean', 'fine', 'expect', 'solid', 'low', 'batteri', 'less', 'money', 'star', 'quit', 'worth', 'easili', 'cost', 'big', 'design', 'heavi', 'howev', 'help', 'old', 'expens', 'simpl', 'brand', 'definit', 'happi', 'bad', 'excel', 'sever', 'extra', 'amaz', 'gain', 'compar', 'break', 'prefer', 'bright', 'standard', 'delay', 'deal', 'care', 'featur', 'slight', 'classic', 'clear', 'longer', 'real', 'overdr', 'posit', 'easier', 'accur', 'comfort', 'wrong', 'drop', 'thick', 'valu', 'fair', 'short', 'least', 'boost', 'experi', 'inexpens', 'surpris', 'super', 'pay', 'cool', 'awesom', 'loud', 'decent', 'basic', 'simpli', 'strong', 'fast', 'pleas', 'larg', 'save', 'although', 'usual', 'origin', 'spend', 'plus', 'soft', 'secur', 'complaint', 'smooth', 'ok', 'regular', 'impress', 'requir', 'favorit', 'certain', 'smaller', 'lower', 'thin', 'improv', 'higher', 'hope', 'cheaper', 'thank', 'extrem', 'complet', 'worri', 'afford', 'proper', 'rate', 'true', 'disappoint', 'dollar', 'normal', 'flexibl', 'amount', 'plenti', 'matter', 'offer', 'lead', 'larger', 'unless', 'free', 'glad', 'beauti', 'portabl', 'balanc', 'wide', 'quiet', 'fun', 'damag', 'anyway', 'pitch', 'particular', 'steel', 'local', 'difficult', 'warm', 'avail', 'fantast', 'handi', 'support', 'condens', 'fix', 'suggest', 'budget', 'shape', 'loos', 'versatil', 'huge', 'tend', 'heavier', 'sell', 'upgrad', 'correct', 'lose', 'updat', 'paid', 'sweet', 'stabl', 'serious', 'reliabl', 'sensit', 'complain', 'limit', 'concern', 'market', 'stiff', 'round', 'instruct', 'fail', 'separ', 'miss', 'conveni', 'varieti', 'special', 'honest', 'satisfi', 'fuzz', 'broke', 'tini', 'deliv', 'bigger', 'tighten', 'enjoy', 'apart', 'sharp', 'advertis', 'annoy', 'lighter', 'fan', 'combin', 'unlik', 'otherwis', 'compact', 'mess', 'realiz', 'lost', 'older', 'appli', 'crank', 'perhap', 'cleaner', 'rich', 'imagin', 'monster', 'dynam', 'increas', 'abil', 'search', 'oper', 'hate', 'noisi', 'broken', 'wait', 'wow', 'deep', 'spent', 'pure', 'negat', 'shock', 'okay', 'invest', 'troubl', 'gold', 'comparison', 'minor', 'trust', 'poor', 'reduc', 'thicker', 'solut', 'sold', 'rough', 'interest', 'incred', 'hot', 'lightweight', 'brighter', 'altern', 'tough', 'speed', 'dead', 'signific', 'grab', 'playabl', 'safe', 'doubt', 'behind', 'seller', 'dirti', 'dark', 'suck', 'alon', 'equal', 'rare', 'unfortun', 'indic', 'bother', 'pass', 'suit', 'delux', 'truli', 'hesit', 'clariti', 'dirt', 'sent', 'adequ', 'shine', 'block', 'averag', 'harmon', 'appreci', 'precis', 'experienc', 'extens', 'china', 'tradit', 'smell', 'avoid', 'firm', 'nicer', 'subtl', 'squeez', 'regret', 'weak', 'necessari', 'faster', 'ideal', 'humid', 'bargain', 'mellow', 'weird', 'despit', 'flawless', 'thinner', 'minim', 'ultim', 'harder', 'hurt', 'fault', 'depth', 'detail', 'engag', 'wider', 'pleasant', 'loss', 'crack', 'agre', 'accuraci', 'warranti', 'wors', 'crap', 'crazi', 'modern', 'useless', 'terribl', 'gentl', 'stuck', 'superior', 'outstand', 'lifetim', 'interfer', 'excess', 'attract', 'stack', 'bonus', 'dull', 'late', 'transpar', 'sale', 'downsid', 'awkward', 'uniqu', 'pain', 'warn', 'hercul', 'shorter', 'happier', 'mistak', 'recogn', 'popular', 'plain', 'ahead', 'common', 'isol', 'wireless', 'closer', 'known', 'desir', 'max', 'besid', 'beyond', 'softer', 'flaw', 'usabl', 'remain', 'junk', 'hassl', 'anymor', 'accept', 'odd', 'respond', 'die', 'contain', 'dust', 'fat', 'wise', 'retain', 'pound', 'confid', 'strength', 'jump', 'busi', 'narrow', 'spec', 'benefit', 'resist', 'advantag', 'smoother', 'tall', 'ident', 'confus', 'blow', 'fool', 'horribl', 'slow', 'recomend', 'maintain', 'neat', 'student', 'stud', 'primari', 'enhanc', 'favor', 'exceed', 'bill', 'appar', 'potenti', 'kill', 'stabil', 'critic', 'pros', 'fab', 'suspect', 'regardless', 'lean', 'latenc', 'asid', 'fanci', 'imposs', 'overdriven', 'exp', 'fuse', 'fortun', 'primarili', 'harsh', 'dreadnought', 'decad', 'repair', 'decis', 'captur', 'rid', 'perman', 'chines', 'truss', 'flex', 'achiev', 'charg', 'respect', 'fragil', 'drawback', 'excit', 'difficulti', 'tighter', 'oppos', 'uncomfort', 'weigh', 'darker', 'biggest', 'famili', 'risk', 'substanti', 'dedic', 'ensur', 'superb', 'suffici', 'promis', 'distinct', 'skill', 'age', 'ridicul', 'hell', 'yeah', 'newer', 'aggress', 'sad', 'bent', 'reput', 'profil', 'stronger', 'lol', 'reli', 'skeptic', 'charm', 'group', 'belt', 'frustrat', 'unwant', 'compens', 'squeak', 'greater', 'latest', 'amateur', 'articul', 'starter', 'refund', 'unus', 'reissu', 'hybrid', 'prone', 'rogu', 'daisi', 'swell', 'static', 'effici', 'neither', 'easiest', 'restr', 'bet', 'unbeliev', 'passiv', 'lie', 'warmer', 'lowest', 'win', 'magic', 'compliment', 'rust', 'date', 'dream', 'sticki', 'cheapli', 'wellmad', 'compromis', 'casual', 'pricey', 'satur', 'multi', 'accident', 'familiar', 'cheapest', 'wet', 'winner', 'error', 'robust', 'warmth', 'slowli', 'silent', 'guarante', 'harm', 'relief', 'justifi', 'overpr', 'dramat', 'clearer', 'focus', 'novic', 'expert', 'minimum', 'judg', 'genuin', 'challeng', 'grant', 'fabric', 'highest', 'collaps', 'crash', 'authent', 'art', 'greatest', 'advanc', 'deserv', 'endless', 'young', 'terrif', 'accomplish', 'unbalanc', 'econom', 'suitabl', 'encount', 'lever', 'corrod', 'silk', 'stainless', 'sign', 'smart', 'ampeg', 'sparkl', 'effortless', 'creativ', 'cheer', 'success', 'intuit', 'surviv', 'worst', 'brilliant', 'cheapo', 'encourag', 'progress', 'famous', 'compet', 'delight', 'deeper', 'complex', 'knowledg', 'quieter', 'stubbi', 'tricki', 'ruin', 'delic', 'scream', 'realiti', 'quicker', 'accid', 'heavili', 'lubric', 'suffer', 'sooner', 'pleasur', 'simplic', 'blame', 'fuss', 'trash', 'damn', 'worthi', 'reccomend', 'impact', 'appropri', 'nobrain', 'dislik', 'occas', 'intelli', 'wherea', 'argu', 'opportun', 'hidden', 'thrill', 'insan', 'death', 'mild', 'cute', 'afraid', 'rigid', 'exclus', 'assort', 'hype', 'taller', 'realist', 'terror', 'intellitouch', 'harmoni', 'inspir', 'contrast', 'garbag', 'breakup', 'crunchi', 'destroy', 'drastic', 'hollow', 'determin', 'pricei', 'simpler', 'disturb', 'depress', 'fuzzi', 'strict', 'inconveni', 'ignor', 'sweati', 'curious', 'debat', 'newbi', 'worthless', 'minus', 'unexpect', 'optim', 'replic', 'unnecessari', 'lucki', 'crush', 'vice', 'prolong', 'intens', 'blind', 'percuss', 'fake', 'ill', 'massiv', 'goodi', 'degrad', 'discern', 'evalu', 'cheapi', 'miracl', 'unbeat', 'failur', 'incorrect', 'notabl', 'longest', 'greati', 'worthwhil', 'cramp', 'ordinari', 'inferior', 'stolen', 'countless', 'influenc', 'richer', 'beater', 'proud', 'upset', 'bomb', 'mighti', 'tradeoff', 'endors', 'dumb', 'bold', 'slightest', 'sick', 'unsur', 'dissapoint', 'sucker', 'lazi', 'disagre', 'flavor', 'brighten', 'valuabl', 'damp', 'problemat', 'lightn', 'complement', 'enthusiast', 'qualityi', 'generous', 'refus', 'precious', 'reject', 'discount', 'caveat', 'unlimit', 'nich', 'addon', 'dang', 'supris', 'idiot', 'shaft', 'albeit', 'smile', 'workabl', 'sacrific', 'inevit', 'welcom', 'indent', 'unpleas', 'shallow', 'indispens', 'nervous', 'wild', 'mediocr', 'fatten', 'looser', 'sharper', 'prize', 'finest', 'safer', 'lube', 'patienc', 'satisfact', 'loyal', 'surpass', 'intrigu', 'stink', 'stroke', 'messi', 'happili', 'deterior', 'godsend', 'cancel', 'reamer', 'ugli', 'suffic', 'substitut', 'clever', 'applaus', 'expans', 'insul', 'decreas', 'shortest', 'exagger', 'uneven', 'embarrass', 'malfunct', 'caution', 'deaden', 'freeli', 'eleg', 'muscl', 'earni', 'sexi', 'innov', 'fabul', 'inadvert', 'fatigu', 'humbl', 'unstabl', 'belov', 'genius', 'quirk', 'rigor', 'broad', 'admir', 'prematur', 'cheep', 'confess', 'rusti', 'shortcom', 'grace', 'boast', 'upward', 'disadvantag', 'tougher', 'consequ', 'tedious', 'reluct', 'flatten', 'lifeless', 'goodsound', 'struck', 'patient', 'sophist', 'nevertheless', 'award', 'priceth', 'priceless', 'unabl', 'wellbuilt', 'unfair', 'pedalit', 'noisey', 'problemi', 'wellknown', 'cooler', 'lightmedium', 'ancient', 'brillianc', 'brutal', 'largest', 'optimum', 'inexperienc', 'coolest', 'invalu', 'emphasi', 'exhibit', 'irrelev', 'intellig', 'concret', 'neutral', 'fewer', 'agil', 'relax', 'hardest', 'defeat', 'unsatisfi', 'downgrad', 'handsom', 'outweigh', 'mistaken', 'dispens', 'weaker', 'hazard', 'broader', 'dump', 'magnifi', 'jerk', 'grung', 'simplest', 'prici', 'trivial', 'ellipt', 'disast', 'merit', 'mesh', 'dissatisfi', 'conserv', 'exhaust', 'sweeter', 'lowpric', 'rougher', 'tortur', 'bulkier', 'miser', 'brightest', 'honesti', 'refurbish', 'lowcost', 'onehand', 'simplifi', 'illustr', 'increment', 'midgain', 'redund', 'crumbl', 'ingeni', 'fatal', 'obligatori', 'kudo', 'hero', 'discourag', 'butteri', 'lightest', 'confort', 'disabl', 'proprietari', 'subtleti', 'nonsens', 'notori', 'recom', 'reward', 'perfectlyi', 'ordinarili', 'compliant', 'unwrap', 'profici', 'inabl', 'dismiss', 'whilst', 'disapoint', 'unaccept', 'cleanest', 'unbear', 'sweetest', 'unnatur', 'squeaki', 'loyalti', 'conscious', 'hyper', 'highlight', 'meanwhil', 'obscur', 'liketh', 'lighten', 'contemporari', 'pointless', 'reliev', 'behold', 'unreli', 'nuisanc', 'noisei', 'thomastik', 'conspicu', 'cheat', 'simplei', 'descent', 'dissappoint', 'qualityth', 'occupi', 'slower', 'limitless', 'overlap', 'arguabl', 'convieni', 'affordablei', 'useful', 'throughth', 'liabil', 'abnorm', 'improp', 'disbelief', 'incent', 'punish', 'pleasent', 'unfamiliar', 'healthi', 'foolish', 'decept', 'lover', 'legend', 'youngster', 'suspici', 'imperfect', 'clearest', 'lessexpens', 'unlucki', 'magnific', 'secondhand', 'professionallook', 'purchasei', 'insult', 'errat', 'likei', 'grungi', 'astound', 'approv', 'elementari', 'bestsel', 'fastest', 'inconsist', 'discard', 'moneyi', 'complimentari', 'wellbalanc', 'sovereign', 'indistinguish', 'pricewhat', 'legibl', 'surpriz', 'enthusiasm', 'recognit']
 
+#Here I create the cross validation sets for training and validation.  The training set is roughly 4/5 of the total data.
 df3 = pd.DataFrame(df2, columns=columns)
 
 df_h = pd.DataFrame(np.array(df3['rawY']))
@@ -249,28 +259,68 @@ Additionally this is what the same training data result target looks like:
 
 Since I do not know what the best solution will be I try a variety of settings aimed at finding better accuracy.  The goal here is to do feature selection and get the best features.  From there I will test to see if these features do in fact clear up the "noise" of unnecessary features.
 
-One additional consideration:  The resulting targets are imbalanced.
+One additional consideration:  The resulting targets are imbalanced with False being 13% of the total dataset.  Since the majority class is True, this will push estimators to over fit the majority class.  Over fitting will also be validated by the scoring since simply labeling all rows as True will yield an accuracy rate of 87%.  I hope to create a model that is at least more accurate than 87%.
 
 ```python
 Counter(rawY)
 #Counter({False: 1239, True: 9022})
 ```
 
-The ratio of neg to pos is 0.137330969.  All the initial runs of the training data resulted in features with a positive correlation being present, when in reality words that are both good and bad together should have accountability in determining which reviews are related to products that have a good rating overall.  Thus, we will run all our algorithms with a balancing algorithm.
-
-A sample list resulting from an earlier iteration is below.
-
-```python
-['great', 'also', 'love', 'it', 'perfect', 'pick', 'take', 'play', 'high', 'differ', 'realli', 'amaz', 'come', 'easi', 'well', 'acoust', 'chang', 'need', 'recommend', 'say', 'awesom', 'year', 'simpl', 'alway', 'qualiti', 'mani', 'excel', 'beauti', 'tuner', 'best', 'too', 'sturdi', 'buy', 'time', 'tool', 'fantast', 'banjo', 'new', 'made', 'order', 'happi', 'put', 'drop', 'loud', 'exact', 'look', 'smooth', 'durabl', 'everyth', 'plenti', 'pleas', 'nice', 'do', 'thank', 'these', 'far', 'enjoy', 'cabl', 'babi', 'rod', 'beat', 'fast', 'them', 'ever', 'right', 'channel', 'favorit', 'accur', 'glad', 'pack', 'solid', 'guy', 'instal', 'comfort', 'easili', 'tune', 'box', 'five', 'music', 'effect', 'power', 'touch', 'wonder', 'origin', 'drive', 'fender', 'long', 'everi', 'surpris', 'along', 'hand', 'local', 'ad', 'color', 'worth', 'add', 'free', 'super', 'believ', 'extrem', 'mix', 'without', 'brand', 'natur', 'the', 'tube', 'gain', 'space', 'black', 'on', 'player', 'overdr', 'allow', 'valu', 'electr']
-```
+The ratio of neg to pos is 0.137330969.  All the initial runs of the training data resulted in features with a positive correlation being present, when in reality words that are both good and bad together should have accountability in determining which reviews are related to products that have a good rating overall.  Thus, we will run all our algorithms with a balancing parameter.
 
 
 # Model Construction
 
-We already ran a logistic regression with log loss above.  The values are a an accuracy of 83% and a log loss of 5.8546597778060105.
+As a baseline, we are going to run a simple logistic regression and see how the algorithm performs with logloss as the scorer.  Since there is no balancing parameter for this, I would expect a low specificity score.
+
+```python
+#add cross validation and different forms of accuracy logloss or area under 
+from sklearn.linear_model import LogisticRegression
+
+lr = LogisticRegression(C=1e9)
+
+# Fit the model.
+fit = lr.fit(t_X, t_Y.values.ravel())
+
+# Display.
+#print('Coefficients')
+#print(fit.coef_)
+#print(fit.intercept_)
+pred_y_sklearn = lr.predict(v_X)
+
+print('\n Cross Tab')
+print(pd.crosstab(pred_y_sklearn, v_Y.values.ravel()))
+
+print('\n Percentage accuracy')
+print(lr.score(v_X, v_Y.values.ravel()))
+#print(pred_y_sklearn)
+from sklearn.metrics import log_loss
+#pred_y_sklearn = lr.predict(v_X)
+print('\n Log loss')
+print(log_loss(v_Y.values.ravel(), pred_y_sklearn))
+
+#results
+Cross Tab
+col_0  False  True 
+row_0              
+False     67    114
+True     181   1691
+
+ Percentage accuracy
+0.8563078421821725
+
+ Log loss
+4.963021804010481
+```
+
+From this, the prediction to beat is at 85%.  From the confusion matrix, we see that simple logistic regression yields an over estimation of True, with a low specificity.  The number of false positives is 3x specificity. 
+
+We can expect this as False values are under represented.  This may be due to the load imbalancing or it could be due to some of the features providing too much noise.
+
+First let's address the features since that is central to the model.
 
 ## Lasso
-Since log loss penalizes incorrect results, we could use log loss with lasso in order to try and select features.
+Since log loss penalizes incorrect results, we could use log loss with lasso in order to try and select features.  I am not doing any load balancing so I would assume that specificity again will be misrepresented.
 
 ```python
 from sklearn import model_selection
@@ -322,11 +372,49 @@ print(best_scorelass)
 
 The plot is here: 
 
-#![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/lasso%20accuracy.png)
+#![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/lasso%20accuracy%20v2.png)
 
-Looking at this plot we see a steep dip in accuracy.  Since the load is off, this could be due to the algorithm not producing much results.  Looking more closely, it appears that Lasso can't help us since it rates all the predictions at .0005 to be true.  This is probably because the algorithm labels everything as being true, giving it a high accuracy at 87% (since 87% of the results are true).
+Looking at this plot we see an increasing dip in accuracy.  Since the load is off, this could be due to the algorithm overfitting the majority class.  Looking more closely, it appears that Lasso can't help us since it does overfit the majority class.
 
-Lasso can't help us.
+When we pick the best alpha parameter...
+
+```python
+lr = LogisticRegression(penalty='l1' , C=alphalass)
+
+# Fit the model.
+fit = lr.fit(t_X, t_Y.values.ravel())
+
+# Display.
+pred_y_sklearn = lr.predict(v_X)
+
+print('\n Accuracy by helpfulness')
+print(pd.crosstab(pred_y_sklearn, v_Y.values.ravel()))
+
+print('\n Percentage accuracy')
+print(lr.score(v_X, v_Y.values.ravel()))
+
+print('\n Log loss')
+print(log_loss(v_Y.values.ravel(), pred_y_sklearn))
+
+#results
+Accuracy by helpfulness
+col_0  False  True 
+row_0              
+False     36     32
+True     212   1773
+
+ Percentage accuracy
+0.8811495372625426
+
+ Log loss
+4.105032126163375
+```
+
+The number of total predictions with a result of False is about 1/3 the total of for logistic regression.  (Compare 68 to 181.) This is probably because the algorithm found that simply labeling something as being true is more than likely correct (that is, 87% more correct).  Compared with simple logistic regression, we have an increase of roughly 17% for false positives.  (Compare 212 to 181).
+
+Although the accuracy is slightly above 87%, with the overfitting of True results, lasso can't help us narrow the feature selection.
+
+Let us move on to more sophisticated algorithms that are nonlinear.
 
 ## Random Forest and Support Vector Machines
 
@@ -340,6 +428,20 @@ print(np.mean(rfc_score))
 
 #result
 -1.3538331940032484
+
+col_0  False  True 
+row_0              
+False     22     36
+True     226   1769
+
+ Percentage accuracy
+0.8723818801753531
+
+ Log loss
+4.4078617264909035
+```
+
+Random forest gives us 87% but the results are very similar to lasso.
 
 from sklearn.svm import SVR
 svr = SVR()
@@ -355,7 +457,9 @@ Neither of these preforms significantly better.  Let's move onto gradient boosti
 
 ## Gradient Boosting
 
-Gradient Boosting presents a much better result.  Given the results above, it's likely that none of these words are strong indicators that a product will be good or bad.  For instance, "not good" could be in a review but since we are only examining single words, the presence of the word "good" does not necessary signify that a review of a product is positive (although it's often likely that a reviewer would simply write "bad" instead of "not good").  All the same, we will examine our features with Gradient Boosting.
+Gradient Boosting presents a much better result.  Given the results above, it's likely that none of these features are strong indicators that a product will be good or bad.  For instance, "not good" could be in a review but since we are only examining single words, the presence of the word "good" does not necessary signify that a review of a product is positive (although it's often likely that a reviewer would simply write "bad" instead of "not good").  All the same, we will examine our features with Gradient Boosting, while balancing the load.
+
+The key line for load balancing is scale_pos_weight= 0.137330969 which is the ratio of sum(negative) / sum(positive).
 
 We will use XGBClassifier since it will perform significantly better on my single laptop.
 
