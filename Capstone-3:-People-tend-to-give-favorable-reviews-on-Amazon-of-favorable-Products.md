@@ -605,7 +605,7 @@ for j in range(0, 4):
                            colsample_bylevel=1,
                            reg_alpha=0,
                            reg_lambda=0,
-                           scale_pos_weight=1,
+                           scale_pos_weight=0.137330969,
                            seed=1,
                            missing=None)
         
