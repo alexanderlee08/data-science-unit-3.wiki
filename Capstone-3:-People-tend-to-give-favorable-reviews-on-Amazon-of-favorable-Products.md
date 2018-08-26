@@ -20,13 +20,13 @@ summary: A summary of the review.
 unixReviewTime: A UNIX time stamp of when the review was made.  A unix time stamp is a unique date and time since 1900 used universally for all modern computers.
 reviewTime: The month, day and year when the review was made.
 
-There are a variety of questions possible. At first I had considered a data set, the larger Amazon Instant Video	5-core (37,126 reviews) which is 3x as big.  This proved too difficult due to the fact that I am still learning how to use these algorithms and I need to modify them as I played with them.  Unsupervised machine learning takes a long time to run. I thought my computer would be sufficient.  I have an 3GHz i7 MacBook Pro with 16 gigs of ram.  Unfortunately this proved not to be true as in playing with supervised machine learning took on the order of days to run.
+There are a variety of questions possible. At first I had considered a data set, the larger Amazon Instant Video	5-core (37,126 reviews) which is 3x as big.  This proved too difficult due to the fact that I am still learning how to use these algorithms and I need to modify them as I played with them.  Unsupervised machine learning takes a long time to run. I thought my computer would be sufficient.  I have an 3GHz i7 MacBook Pro with 16 gigs of ram.  Unfortunately this proved not to be true as in playing with supervised machine learning took on the order of days maybe even a week to run.
 
-I had thought at first to translate the ratings of the review itself into a ratio between 0 and 1 and then determine which key words would be most relevant to rating of the review.  But then I decided that instead of a regression problem, it might be easier to do a logistic regression as to whether the review was helpful or not.  My mentor helpfully noticed that I was having too much trouble running algorithms due to how long they took and the number of mistakes I was making.  He suggested instead I try to find out if overall ratings of the product about 3 had key words.  He rightly pointed out that whether a review was helpful or not due to key word was essentially random as a helpful review could spell out that a product as bad as good.  Thus, the two models of words describing good and bad were of mixed judgement. So my hypothesis changed to become whether the words in the review could predict whether or not the overall product review was above average (greater than 3 out of 5). 
+I had thought at first to translate the ratings of the review itself into a ratio between 0 and 1 and then determine which key words based on frequency would be most relevant to rating of the review.  But then I decided that instead of a regression problem, it might be easier to do a logistic regression as to whether the review was helpful or not.  My mentor helpfully noticed that I was having too much trouble running algorithms due to how long they took and the number of mistakes I was making.  He suggested instead I try to find out if overall ratings of the product about 3 had key words.  He rightly pointed out that whether a review was helpful or not due to key word was essentially random as a helpful review could spell out that a product as bad as good.  Thus, the two models of words describing good and bad were of mixed judgement. So my hypothesis changed to become whether the words in the review could predict whether or not the overall product review was above average (greater than 3 out of 5). 
 
 It might have been a good problem to see if longer reviews were helpful.  But I ended up following his suggestion as to seeing if a product had a higher rating due to the reviews.
 
-It is unclear whether or not higher rated products spurred better reviews or if better reviews gave people favorable impressions of products.  Since we value products on their use, I would have to assume that higher ratings and higher overall products correlated.  If they are correlated this would suggest that when products are rated higher, that people are truthfully in their ratings and that people basically agree with each other as to what constitutes a better rated product.
+It is unclear whether or not higher rated products spurred better reviews or if better reviews gave people favorable impressions of products.  Since we tend to value products on their use, I would have to assume that higher ratings and better language correlated.  But could the language choice reflect people's meaning in the criteria by which they agree which instruments are good?  If the language (word choice) is correlated this would suggest that when products are rated higher, that people are truthfully in their ratings and that people basically agree with each other as to what constitutes a better rated product.
 
 # Data Engineering
 To analyze the data, I first had to read the data and then scrub it of non-linguistic features.  Since I was doing text mining, I first had to standardize what the data is so the algorithms can read it.  With some help from my mentor I went ahead to remove all the numbers, make the text lower case, remove the stop words which have less assessment of judgement, remove punctuations, transform all the words into their stem, and then assess their frequency.
@@ -109,7 +109,7 @@ wordnumber = Counter(words)
 
 This leaves us with 22,415 words, which would mean more features than we have rows (at 10,261).  A dataset of this size 22415 x 10261 leaves us with 230,000,315 data points for there to have relationships between.  This is too many.
 
-From here, the next step is to filter common or un-useful words that appear too infrequently to mean much to the dataset.  To do this we need to count the number of words as they appear, which we have under the dictionary wordnumber.  Words that are common to this dataset are also likely to not have judgement (like guitar, since this is about musical instruments).  Since I don't know what that threshold is, I have to experiment with both the maximum and minimum thresholds. 
+From here, the next step is to filter common or un-useful words that appear too infrequently to mean much to the dataset.  To do this we need to count the number of words as they appear, which we have under the dictionary wordnumber.  Words that are common to this dataset are also likely to not have judgement (like guitar, since this is about musical instruments).  Since I don't know what that threshold is, I will have to experiment with both the maximum and minimum thresholds. 
 
 Since the maximum threshold is done through a human assessing content I need to go through the wordnumber dictionary and print words that show up often above a certain amount and have in my judgement very little content (this is the supervised part of the machine learning!)
 
@@ -132,7 +132,7 @@ Here is a distribution of the words that appear in the reviews.
 ###
 ![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/dist_words.png)
 
-The question asked is to find which words in the reviews can predict the overall rating of the product.  To find out specifically the threshold for what product we can use, we thought to use a simple logistic regression at various thresholds.  However this doesn't actually get rid of all the words with semantic meaning.  Instead, it is better to simply go through the list and manually decide what to keep.
+The question asked is to find which words in the reviews can predict an overall above average rating of the product.  To find out specifically the threshold for what product we can use, we thought to use a simple logistic regression at various thresholds.  However this doesn't actually get rid of all the words with semantic meaning.  My mentor helped out here again.  This time he suggested to simply go through the list and manually decide what to keep (more on that in a bit).
 
 ```python
 from sklearn.linear_model import LogisticRegression
@@ -207,13 +207,15 @@ From here we can see that different thresholds present different loads.  As we i
 
 ![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/threshold%20.png)
 
+This would suggest to throw out words that appear less than 3 times.
+
 When comparing log loss and area under the curve, you can see that a change in threshold creates a curve that is reflected with log loss.  So log loss appears to be the most accurate loss function we should use when creating our model.
 
-For a business case of finding good products we end up with 6,120 unique words.  At 10,261 x 6,120 this is a more manageable 62,797,320 dataset which is by a factor of about one quarter, which for gradient boosting trees can be exponentially less because each data point doesn't need to be considered in terms of all the data points.
+For a business case of finding good products with this method we end up with 6,120 unique words.  At 10,261 x 6,120 this is a more manageable 62,797,320 dataset which is by a factor of about one quarter, which for gradient boosting trees can be exponentially less because each data point doesn't need to be considered in terms of all the data points.
 
 Initially I had thought this would limit enough words, but the dataset is very specialized, as it deals with reviews of musical instruments.  So in order to better parse down the text, this has to be done by hand since words that are common in musical genres (like jazz, guitar, chord) need to be removed since those words do not add any semantic content to our feature set.
 
-From here we do the process of exploring all the different algorithms. 
+Nonetheless, after my mentor presented a column of words, to use, he limited the number of features to consider to be 997.  I will explore this in the future.  But for the purpose of moving this study forward, from here we explore all the different algorithms. 
 
 To prepare the data for the last part of feature engineering, I need to provide binary features that spell out whether or not a word shows up in a review.  I also need to split it into testing and training data. 
  Here is the code.
@@ -229,7 +231,7 @@ for key in wordfilter:
 
 df2 = df2.drop(['reviewText_snowball'], axis=1)
     
-#we are only going to keep the columns that have words that seem to have general semantic meaning.  When initially running the tests, words like 'must' and 'it' made it through the filter and continued to be an influence in the predictive results.  Also, as mentioned before, words common to our dataset have been removed by hand, as well as words that are not captured in the stop word set.  Editing this feature set by hand drops the feature count by 1/6 (from 6122 columns to 997, making it even more manageable for my notebook)
+#we are only going to keep the columns that have words that seem to have general semantic meaning.  When initially running the tests, words like 'must' and 'it' made it through the filter and continued to be an influence in the predictive results.  Also, as mentioned before, words common to our dataset have been removed including the stop word set.  Editing this feature set by hand drops the feature count by 1/6 (from 6122 columns to 997, making it even more manageable for my notebook)
 
 columns = ['rawY', 'like', 'great', 'good', 'well', 'price', 'realli', 'littl', 'much', 'nice', 'time', 'qualiti', 'better', 'easi', 'recommend', 'love', 'high', 'perfect', 'best', 'enough', 'purchas', 'small', 'long', 'new', 'cheap', 'pretti', 'clean', 'fine', 'expect', 'solid', 'low', 'batteri', 'less', 'money', 'star', 'quit', 'worth', 'easili', 'cost', 'big', 'design', 'heavi', 'howev', 'help', 'old', 'expens', 'simpl', 'brand', 'definit', 'happi', 'bad', 'excel', 'sever', 'extra', 'amaz', 'gain', 'compar', 'break', 'prefer', 'bright', 'standard', 'delay', 'deal', 'care', 'featur', 'slight', 'classic', 'clear', 'longer', 'real', 'overdr', 'posit', 'easier', 'accur', 'comfort', 'wrong', 'drop', 'thick', 'valu', 'fair', 'short', 'least', 'boost', 'experi', 'inexpens', 'surpris', 'super', 'pay', 'cool', 'awesom', 'loud', 'decent', 'basic', 'simpli', 'strong', 'fast', 'pleas', 'larg', 'save', 'although', 'usual', 'origin', 'spend', 'plus', 'soft', 'secur', 'complaint', 'smooth', 'ok', 'regular', 'impress', 'requir', 'favorit', 'certain', 'smaller', 'lower', 'thin', 'improv', 'higher', 'hope', 'cheaper', 'thank', 'extrem', 'complet', 'worri', 'afford', 'proper', 'rate', 'true', 'disappoint', 'dollar', 'normal', 'flexibl', 'amount', 'plenti', 'matter', 'offer', 'lead', 'larger', 'unless', 'free', 'glad', 'beauti', 'portabl', 'balanc', 'wide', 'quiet', 'fun', 'damag', 'anyway', 'pitch', 'particular', 'steel', 'local', 'difficult', 'warm', 'avail', 'fantast', 'handi', 'support', 'condens', 'fix', 'suggest', 'budget', 'shape', 'loos', 'versatil', 'huge', 'tend', 'heavier', 'sell', 'upgrad', 'correct', 'lose', 'updat', 'paid', 'sweet', 'stabl', 'serious', 'reliabl', 'sensit', 'complain', 'limit', 'concern', 'market', 'stiff', 'round', 'instruct', 'fail', 'separ', 'miss', 'conveni', 'varieti', 'special', 'honest', 'satisfi', 'fuzz', 'broke', 'tini', 'deliv', 'bigger', 'tighten', 'enjoy', 'apart', 'sharp', 'advertis', 'annoy', 'lighter', 'fan', 'combin', 'unlik', 'otherwis', 'compact', 'mess', 'realiz', 'lost', 'older', 'appli', 'crank', 'perhap', 'cleaner', 'rich', 'imagin', 'monster', 'dynam', 'increas', 'abil', 'search', 'oper', 'hate', 'noisi', 'broken', 'wait', 'wow', 'deep', 'spent', 'pure', 'negat', 'shock', 'okay', 'invest', 'troubl', 'gold', 'comparison', 'minor', 'trust', 'poor', 'reduc', 'thicker', 'solut', 'sold', 'rough', 'interest', 'incred', 'hot', 'lightweight', 'brighter', 'altern', 'tough', 'speed', 'dead', 'signific', 'grab', 'playabl', 'safe', 'doubt', 'behind', 'seller', 'dirti', 'dark', 'suck', 'alon', 'equal', 'rare', 'unfortun', 'indic', 'bother', 'pass', 'suit', 'delux', 'truli', 'hesit', 'clariti', 'dirt', 'sent', 'adequ', 'shine', 'block', 'averag', 'harmon', 'appreci', 'precis', 'experienc', 'extens', 'china', 'tradit', 'smell', 'avoid', 'firm', 'nicer', 'subtl', 'squeez', 'regret', 'weak', 'necessari', 'faster', 'ideal', 'humid', 'bargain', 'mellow', 'weird', 'despit', 'flawless', 'thinner', 'minim', 'ultim', 'harder', 'hurt', 'fault', 'depth', 'detail', 'engag', 'wider', 'pleasant', 'loss', 'crack', 'agre', 'accuraci', 'warranti', 'wors', 'crap', 'crazi', 'modern', 'useless', 'terribl', 'gentl', 'stuck', 'superior', 'outstand', 'lifetim', 'interfer', 'excess', 'attract', 'stack', 'bonus', 'dull', 'late', 'transpar', 'sale', 'downsid', 'awkward', 'uniqu', 'pain', 'warn', 'hercul', 'shorter', 'happier', 'mistak', 'recogn', 'popular', 'plain', 'ahead', 'common', 'isol', 'wireless', 'closer', 'known', 'desir', 'max', 'besid', 'beyond', 'softer', 'flaw', 'usabl', 'remain', 'junk', 'hassl', 'anymor', 'accept', 'odd', 'respond', 'die', 'contain', 'dust', 'fat', 'wise', 'retain', 'pound', 'confid', 'strength', 'jump', 'busi', 'narrow', 'spec', 'benefit', 'resist', 'advantag', 'smoother', 'tall', 'ident', 'confus', 'blow', 'fool', 'horribl', 'slow', 'recomend', 'maintain', 'neat', 'student', 'stud', 'primari', 'enhanc', 'favor', 'exceed', 'bill', 'appar', 'potenti', 'kill', 'stabil', 'critic', 'pros', 'fab', 'suspect', 'regardless', 'lean', 'latenc', 'asid', 'fanci', 'imposs', 'overdriven', 'exp', 'fuse', 'fortun', 'primarili', 'harsh', 'dreadnought', 'decad', 'repair', 'decis', 'captur', 'rid', 'perman', 'chines', 'truss', 'flex', 'achiev', 'charg', 'respect', 'fragil', 'drawback', 'excit', 'difficulti', 'tighter', 'oppos', 'uncomfort', 'weigh', 'darker', 'biggest', 'famili', 'risk', 'substanti', 'dedic', 'ensur', 'superb', 'suffici', 'promis', 'distinct', 'skill', 'age', 'ridicul', 'hell', 'yeah', 'newer', 'aggress', 'sad', 'bent', 'reput', 'profil', 'stronger', 'lol', 'reli', 'skeptic', 'charm', 'group', 'belt', 'frustrat', 'unwant', 'compens', 'squeak', 'greater', 'latest', 'amateur', 'articul', 'starter', 'refund', 'unus', 'reissu', 'hybrid', 'prone', 'rogu', 'daisi', 'swell', 'static', 'effici', 'neither', 'easiest', 'restr', 'bet', 'unbeliev', 'passiv', 'lie', 'warmer', 'lowest', 'win', 'magic', 'compliment', 'rust', 'date', 'dream', 'sticki', 'cheapli', 'wellmad', 'compromis', 'casual', 'pricey', 'satur', 'multi', 'accident', 'familiar', 'cheapest', 'wet', 'winner', 'error', 'robust', 'warmth', 'slowli', 'silent', 'guarante', 'harm', 'relief', 'justifi', 'overpr', 'dramat', 'clearer', 'focus', 'novic', 'expert', 'minimum', 'judg', 'genuin', 'challeng', 'grant', 'fabric', 'highest', 'collaps', 'crash', 'authent', 'art', 'greatest', 'advanc', 'deserv', 'endless', 'young', 'terrif', 'accomplish', 'unbalanc', 'econom', 'suitabl', 'encount', 'lever', 'corrod', 'silk', 'stainless', 'sign', 'smart', 'ampeg', 'sparkl', 'effortless', 'creativ', 'cheer', 'success', 'intuit', 'surviv', 'worst', 'brilliant', 'cheapo', 'encourag', 'progress', 'famous', 'compet', 'delight', 'deeper', 'complex', 'knowledg', 'quieter', 'stubbi', 'tricki', 'ruin', 'delic', 'scream', 'realiti', 'quicker', 'accid', 'heavili', 'lubric', 'suffer', 'sooner', 'pleasur', 'simplic', 'blame', 'fuss', 'trash', 'damn', 'worthi', 'reccomend', 'impact', 'appropri', 'nobrain', 'dislik', 'occas', 'intelli', 'wherea', 'argu', 'opportun', 'hidden', 'thrill', 'insan', 'death', 'mild', 'cute', 'afraid', 'rigid', 'exclus', 'assort', 'hype', 'taller', 'realist', 'terror', 'intellitouch', 'harmoni', 'inspir', 'contrast', 'garbag', 'breakup', 'crunchi', 'destroy', 'drastic', 'hollow', 'determin', 'pricei', 'simpler', 'disturb', 'depress', 'fuzzi', 'strict', 'inconveni', 'ignor', 'sweati', 'curious', 'debat', 'newbi', 'worthless', 'minus', 'unexpect', 'optim', 'replic', 'unnecessari', 'lucki', 'crush', 'vice', 'prolong', 'intens', 'blind', 'percuss', 'fake', 'ill', 'massiv', 'goodi', 'degrad', 'discern', 'evalu', 'cheapi', 'miracl', 'unbeat', 'failur', 'incorrect', 'notabl', 'longest', 'greati', 'worthwhil', 'cramp', 'ordinari', 'inferior', 'stolen', 'countless', 'influenc', 'richer', 'beater', 'proud', 'upset', 'bomb', 'mighti', 'tradeoff', 'endors', 'dumb', 'bold', 'slightest', 'sick', 'unsur', 'dissapoint', 'sucker', 'lazi', 'disagre', 'flavor', 'brighten', 'valuabl', 'damp', 'problemat', 'lightn', 'complement', 'enthusiast', 'qualityi', 'generous', 'refus', 'precious', 'reject', 'discount', 'caveat', 'unlimit', 'nich', 'addon', 'dang', 'supris', 'idiot', 'shaft', 'albeit', 'smile', 'workabl', 'sacrific', 'inevit', 'welcom', 'indent', 'unpleas', 'shallow', 'indispens', 'nervous', 'wild', 'mediocr', 'fatten', 'looser', 'sharper', 'prize', 'finest', 'safer', 'lube', 'patienc', 'satisfact', 'loyal', 'surpass', 'intrigu', 'stink', 'stroke', 'messi', 'happili', 'deterior', 'godsend', 'cancel', 'reamer', 'ugli', 'suffic', 'substitut', 'clever', 'applaus', 'expans', 'insul', 'decreas', 'shortest', 'exagger', 'uneven', 'embarrass', 'malfunct', 'caution', 'deaden', 'freeli', 'eleg', 'muscl', 'earni', 'sexi', 'innov', 'fabul', 'inadvert', 'fatigu', 'humbl', 'unstabl', 'belov', 'genius', 'quirk', 'rigor', 'broad', 'admir', 'prematur', 'cheep', 'confess', 'rusti', 'shortcom', 'grace', 'boast', 'upward', 'disadvantag', 'tougher', 'consequ', 'tedious', 'reluct', 'flatten', 'lifeless', 'goodsound', 'struck', 'patient', 'sophist', 'nevertheless', 'award', 'priceth', 'priceless', 'unabl', 'wellbuilt', 'unfair', 'pedalit', 'noisey', 'problemi', 'wellknown', 'cooler', 'lightmedium', 'ancient', 'brillianc', 'brutal', 'largest', 'optimum', 'inexperienc', 'coolest', 'invalu', 'emphasi', 'exhibit', 'irrelev', 'intellig', 'concret', 'neutral', 'fewer', 'agil', 'relax', 'hardest', 'defeat', 'unsatisfi', 'downgrad', 'handsom', 'outweigh', 'mistaken', 'dispens', 'weaker', 'hazard', 'broader', 'dump', 'magnifi', 'jerk', 'grung', 'simplest', 'prici', 'trivial', 'ellipt', 'disast', 'merit', 'mesh', 'dissatisfi', 'conserv', 'exhaust', 'sweeter', 'lowpric', 'rougher', 'tortur', 'bulkier', 'miser', 'brightest', 'honesti', 'refurbish', 'lowcost', 'onehand', 'simplifi', 'illustr', 'increment', 'midgain', 'redund', 'crumbl', 'ingeni', 'fatal', 'obligatori', 'kudo', 'hero', 'discourag', 'butteri', 'lightest', 'confort', 'disabl', 'proprietari', 'subtleti', 'nonsens', 'notori', 'recom', 'reward', 'perfectlyi', 'ordinarili', 'compliant', 'unwrap', 'profici', 'inabl', 'dismiss', 'whilst', 'disapoint', 'unaccept', 'cleanest', 'unbear', 'sweetest', 'unnatur', 'squeaki', 'loyalti', 'conscious', 'hyper', 'highlight', 'meanwhil', 'obscur', 'liketh', 'lighten', 'contemporari', 'pointless', 'reliev', 'behold', 'unreli', 'nuisanc', 'noisei', 'thomastik', 'conspicu', 'cheat', 'simplei', 'descent', 'dissappoint', 'qualityth', 'occupi', 'slower', 'limitless', 'overlap', 'arguabl', 'convieni', 'affordablei', 'useful', 'throughth', 'liabil', 'abnorm', 'improp', 'disbelief', 'incent', 'punish', 'pleasent', 'unfamiliar', 'healthi', 'foolish', 'decept', 'lover', 'legend', 'youngster', 'suspici', 'imperfect', 'clearest', 'lessexpens', 'unlucki', 'magnific', 'secondhand', 'professionallook', 'purchasei', 'insult', 'errat', 'likei', 'grungi', 'astound', 'approv', 'elementari', 'bestsel', 'fastest', 'inconsist', 'discard', 'moneyi', 'complimentari', 'wellbalanc', 'sovereign', 'indistinguish', 'pricewhat', 'legibl', 'surpriz', 'enthusiasm', 'recognit']
 
@@ -420,6 +422,8 @@ Let us move on to more sophisticated algorithms that are nonlinear.
 
 Neither of these two algorithms worked with the data either.
 
+First we look at random forest.
+
 ```python
 rfc = ensemble.RandomForestClassifier()
 rfc.fit(t_X, t_Y.values.ravel())
@@ -441,17 +445,120 @@ True     226   1769
 4.4078617264909035
 ```
 
-Random forest gives us 87% but the results are very similar to lasso.
+Random forest gives us 87% but the results are very similar to lasso with a low prediction of false values relative to real false values -- that is there are 170 less predictions of reviews that are above average false than there are actual products with reviews above average with 266 inaccurate predictions with only 22 predictions that are actually correct.  That is not good with a specificity of 22/248 -- at about 9%.
+
+We could play with random forest's settings but most likely this will not yield a good result as there are many features and a flat decision tree, as we already know that extra sensitivity (as with lasso) doesn't really help.  There are many ways to say the same thing with language and none of the words appear with obvious frequency -- in fact even if words did, they aren't likely to be isolated in only reviews of products with overall above average scores.  
+
+For this reason, I would expect that support vector machines does not do any better.
+
+Since SVR does not have predict_proba() to have a neg_log_loss scorer, I need to create my own scorer.
+
+```python
+def my_scorer(estimator, x, y):
+    yPred = estimator.predict(x)
+    return log_loss(y, yPred)
 
 from sklearn.svm import SVR
+
 svr = SVR()
 svr.fit(t_X,t_Y.values.ravel())
-svr_score = cross_val_score(svr, v_X, v_Y.values.ravel(), cv=5, scoring='neg_log_loss')
+svr_score = cross_val_score(svr, v_X, v_Y.values.ravel(), cv=5, scoring=my_scorer)
 print(np.mean(svr_score))
 
 #result
-0.3673992901180021
+0.36662048568622707
 ```
+
+While this is a low neg_log_loss svr does not yield a high accuracy.
+
+```python
+svrPred = svr.predict(v_X)
+
+print('\n Percentage accuracy')
+print(svr.score(v_X, v_Y.values.ravel()))
+
+print('\n Log loss')
+print(log_loss(v_Y.values.ravel(), svrPred))
+
+#result
+Percentage accuracy
+0.007565421092232905
+
+Log loss
+0.36411716521520787
+```
+
+Since svr does not yield labels for prediction, we have to do so manually.  I first try the mean of all the predicted coefficients of the features.
+
+```python
+print(np.mean(svrPred)) #0.9028851080016651
+
+sPred = list()
+for i in range(len(svrPred)):
+    sPred.append(svrPred[i] > np.mean(svrPred))
+
+#result
+ Percentage accuracy
+col_0  False  True 
+row_0              
+False    203    801
+True      45   1004
+```
+
+This gives many inaccurate predictions although it seems to do much better than Random Forest with false -- it over estimates false with 801 false positives.  I suspect that the load imbalance between false and true might be the cause.  So I look at the validation data, and out of curiousity I decide to make roughly 13% of the one side of the predictions to be false, thinking that if support vector machines accurately captures the distribution than 13% of the predictions should be false, either with a high or low coefficient -- I don't know which.  
+
+I example the predictions.
+
+```python
+#first I sort the predictions in order to separate out 13%.  Either the bottom 13% or the top 13%. Since SVR works by multiplying dimensions until a straight curve can fit the false and positive predictions, let us see if a generic SVR can work well.
+
+sorted_svr = sorted(svrPred, key=float)
+len(svrPred) #2053
+
+#With 2053 predictions, I need to find the % cut-off for the negative and positive ratios.  I can do this because the sorted SVR predictions has a total of 2053 items.  13% of it will be one side of the list of sorted SVR, but I am not sure which distribution.
+
+Counter(v_Y.values.ravel()) #Counter({False: 248, True: 1805})
+248/1805 #0.13739612188365652
+2053 * (1-.14) #1765.58
+
+print(sorted_svr[1766]) #0.9087630738727625 -- the top 13% has this value as a cut off
+print(sorted_svr[287]) #0.8980533663858364 -- the bottom 13% has this value as a cut off
+print(max(sorted_svr)) #for comparison, the top prediction is at 0.938655601811706
+print(min(sorted_svr)) #for comparison, the bottom prediction is at 0.8550017834062431
+```
+
+As I am not sure which tail is more accurate I try both.  Since we are storing a negative value, either we see which values are not greater than the threshold, or we see which values are less than the threshold.
+
+```python
+sPred = list()
+for i in range(len(svrPred)):
+    sPred.append(svrPred[i] > sorted_svr[287])
+    
+print('\n Percentage accuracy')
+print(pd.crosstab(np.array(sPred, dtype=object), v_Y.values.ravel()))
+
+ Percentage accuracy
+col_0  False  True 
+row_0              
+False     22    266
+True     226   1539
+
+sPred = list()
+for i in range(len(svrPred)):
+    sPred.append(~(svrPred[i] > sorted_svr[1766]))
+    
+print('\n Percentage accuracy')
+print(pd.crosstab(np.array(sPred, dtype=object), v_Y.values.ravel()))
+ Percentage accuracy
+col_0  False  True 
+row_0              
+False     42    244
+True     206   1561
+```
+
+The predictions are very similar.  288 and 286 false predictions with 1765 and 1767 true predictions.  The overall inaccurate predictions are 496 and 450 which are better than random forest but not by too much.  Since making everything true yields an 87% accuracy, both of these are at 14.0282513% and 13.9308329% accuracy, not much better.
+
+It doesn't seem work playing with these simply to fine tune the parameters.
 
 Neither of these preforms significantly better.  Let's move onto gradient boosting.
 
@@ -461,7 +568,7 @@ Gradient Boosting presents a much better result.  Given the results above, it's 
 
 The key line for load balancing is scale_pos_weight= 0.137330969 which is the ratio of sum(negative) / sum(positive).
 
-We will use XGBClassifier since it will perform significantly better on my single laptop.
+We will use XGBClassifier since it will perform significantly better on my single laptop.  I choose a step in sample size of 350 just to get an over all estimation of accuracy.  The point of this capstone is to show that I understand what I am doing.  So yes, a better model can be made with more time devoted.
 
 ```python
 from sklearn.model_selection import KFold
@@ -474,7 +581,8 @@ scoreX = list()
 falseX = list()
 accX = list()
 
-for j in range(0, 2):
+#initial runs show that a tree depth of 12 actually yields better results than 9 and 6 and 3.  With the initial trials without load balancing, because 87% accuracy was gained with all true, smaller samples of the tree were needed since initial forays into other kinds of assignment would yield worse results than simply guessing true.  As it turns out with the rare cases of false, larger sample sizes yield better results since more examples are gained to balance the load.
+for j in range(0, 4):
     maxi = (j + 1) * 3
     scoreX.append(list())
     falseX.append(list())
@@ -515,7 +623,7 @@ for j in range(0, 2):
         
         print(str(maxi) + " " + str(esti) + " " + str(abs(np.mean(this_score))) + " " + str(cm[0][1] + cm[1][0]))
 
-#results
+#results -- some of the results.  See chart below.
 3 350 0.3067791602182198 238
 3 700 0.30804305657204634 233
 3 1050 0.3145565127064766 232
@@ -530,4 +638,96 @@ for j in range(0, 2):
 6 2100 0.45140907582834994 246
 ```
 
-Here we can see that the best accuracy comes from a max depth of 3 with a sample size of 1050 even though it does not have the worst log loss.
+To compare two criteria, we have a logloss score and an accuracy score.  Since the denominator of the validation set remains constant, we can chart the curve as simply the sum of false negatives and positives.
+
+First, the logloss score:
+
+![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/XGB_logloss%20v2.png)
+
+Here we see that XGB gets more penalties as the depth increases.  With more complex trees, the penalty increases much quicker with 12 overtaking 6 and 9 and 9 overtaking 6, and all three overtaking 3 much later.
+
+Yet accuracy is what we are after.  So this is a chart of the accuracy.
+
+!()[https://github.com/alexanderlee08/data-science-unit-3/blob/master/XGB_false.png] 
+
+Here it is very apparent that there is a nice separation between accuracies of all depths, although it is also apparent that at higher depths we attain greater accuracy.
+
+To refine the feature set, more time would be required.  But I think the examination so far suffices to demonstrate my knowledge.  What follows is an analysis and then a conclusion.
+
+# Data Analysis
+
+The best scorcer, for arguement's sake is at a depth of 12 with a sample size of 1750.  I assume that greater sample sizes are desired by XGB since the load balancing at 13% for sum(neg)/sum(pos) is so skewed.  For many real world considerations, imbalanced data is prevalent as machine learning is used to try and predict rare occurances.
+
+The result of 12 @ 1750 is
+
+col_0  False  True 
+row_0     
+False     98    202
+True     150   1603
+
+Although we can get a charge to compare these two.
+
+![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/XGB_depth_12.png)
+
+We see the prediction of positives increasing as the depth increases, which means that despite the parameter for load balancing, the algorithm is overestimating positives at higher same sizes with false positives increasing as true negatives are being predicted for being positive.
+
+This is consistent with general practice in which larger sample sizes overfit.  Despite the overall accuracy being highest at 1750, you can see that 1750 is part of a general trend of trading true negatives with false positives with a noticable increase in rate at 1750.
+
+Despite these results at 1750, let us continue with the analysis at 1750.
+
+At this point we will take a look at which features XGB believes is important, compare this with the initial findings and see what kind of general considerations might be going on in people who review above average products.
+
+While I will make suggestions on how to improve the model, I am not going to test them as I am only demonstrating the general method to creating better models.
+
+```python
+xgb_fea = pd.DataFrame(xlf_f.feature_importances_,
+                                   index = t_X.columns,
+                                    columns=['importance']).sort_values('importance', ascending=False)
+fea = xgb_fea[xgb_fea['importance'] > 0]['importance']
+len(fea) #375
+```
+
+Let's look at the distribution before we look more indepth as to which words are more important.
+
+![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/XGB_importance_dist.png)
+
+We see a steep drop in importance, with none of the features being too important.  The most statistically significant features that are above 2 standard deviations are
+
+```python
+like      0.106358
+good      0.074158
+well      0.029906
+price     0.024711
+great     0.021440
+realli    0.021414
+much      0.019647
+littl     0.018724
+better    0.017485
+```
+
+![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/XGB_top_coef.png)
+
+There is a steep drop in significance here, as the size of the importance is not that high, even if it is relatively high.  In consideration of which words, we see that first and foremost people like and approve of the product (like, good, well, great).  After that, they either emphasize some aspect of the product (great, really, much, little, better) although price is a consideration.
+
+But well do these words correlate with our target?
+
+![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/XGB_per_occur_in_target.png)
+
+From these results, we see that only 30% of the occurrences of the target occurs in correlation with the word great, which isn't much.  This is more than the other words, probably because great can be both an intensifier and a statement of approval.  This is perhaps expected since the importance of each of these features is not that high.
+
+Yet how often do these words show up in the target?
+
+As it turns out they show up a little above average.  So it's a kind of weak correlation, perhaps.
+
+![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/XGB_top11_ratio_in_target.png)
+
+This begs the question, how good is our model?
+
+# Model Analysis
+
+Looking all the words, used, we can ask a few questions.  Answering these questions will give us more opportunity to consider the top 11 words.
+
+We can look at the top words that occur in the target and see if those are the same as the most important features (according to XGB).  Conversely we can see the top words not in the target but decided by XGB as being significant (as perhaps they help decide if the review is in the target).  We can also look at the top words in the target not selected by XGB and lastly, the words that are in the target by filtered out by my mentor.
+
+Let's look at these one by one.
+
