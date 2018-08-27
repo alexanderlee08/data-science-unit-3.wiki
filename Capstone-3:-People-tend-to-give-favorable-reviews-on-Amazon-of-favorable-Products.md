@@ -215,7 +215,7 @@ For a business case of finding good products with this method we end up with 6,1
 
 Initially I had thought this would limit enough words, but the dataset is very specialized, as it deals with reviews of musical instruments.  So in order to better parse down the text, this has to be done by hand since words that are common in musical genres (like jazz, guitar, chord) need to be removed since those words do not add any semantic content to our feature set.
 
-Nonetheless, after my mentor presented a column of words, to use, he limited the number of features to consider to be 997.  I will explore this in the future.  But for the purpose of moving this study forward, from here we explore all the different algorithms. 
+But as it turns out there is another way to do feature selection.  It's not exactly precise but that method would be to limit our potential features to be words that appear only within our target reviews. 
 
 To prepare the data for the last part of feature engineering, I need to provide binary features that spell out whether or not a word shows up in a review.  I also need to split it into testing and training data. 
  Here is the code.
@@ -691,43 +691,101 @@ Let's look at the distribution before we look more indepth as to which words are
 
 ![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/XGB_importance_dist.png)
 
-We see a steep drop in importance, with none of the features being too important.  The most statistically significant features that are above 2 standard deviations are
+We see a steep drop in importance, with none of the features being too important.  The most statistically significant features that are above 2 standard deviations ((0.0011074197195791804 + 0.0016249872029690518 + 0.0016249872029690518)) are importances greater than 0.004357394125517284.  These include:
 
 ```python
-like      0.106358
-good      0.074158
-well      0.029906
-price     0.024711
-great     0.021440
-realli    0.021414
-much      0.019647
-littl     0.018724
-better    0.017485
+good          0.101029
+well          0.038510
+great         0.030358
+price         0.027641
+realli        0.027032
+much          0.024425
+littl         0.023732
+better        0.019352
+time          0.017938
+qualiti       0.013225
+recommend     0.008595
+money         0.007098
+love          0.007098
+cheap         0.007070
+secur         0.006903
+nice          0.006820
+fine          0.006793
+howev         0.006737
+high          0.006404
+star          0.006349
+fair          0.005961
+pretti        0.005684
+otherwis      0.005600
+afford        0.005489
+regular       0.005462
+enough        0.005268
+extra         0.005129
+impress       0.005129
+fail          0.005101
+decent        0.004990
+expect        0.004963
+okay          0.004907
+standard      0.004880
+long          0.004852
+smaller       0.004852
+thick         0.004824
+purchas       0.004796
+small         0.004741
+perfect       0.004713
+sever         0.004658
+ok            0.004630
+comfort       0.004630
+basic         0.004519
+solid         0.004436
+budget        0.004436
+worth         0.004408
+unless        0.004408
+disappoint    0.004380
 ```
 
 ![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/XGB_top_coef.png)
 
-There is a steep drop in significance here, as the size of the importance is not that high, even if it is relatively high.  In consideration of which words, we see that first and foremost people like and approve of the product (like, good, well, great).  After that, they either emphasize some aspect of the product (great, really, much, little, better) although price is a consideration.
+There is a steep drop in significance here, as the size of the importance is not that high, even if it is relatively high.  In consideration of which words, we see that first and foremost people like and approve of the product (good, well, great, quality, nice, fine, love).  After that, they either emphasize some aspect of the product (great, really, much, little) although price is a consideration.  This reliance on positive words is most likely due to the majority class being positive.  In the list of statistically significant words above, we do have some words with negative connotations like fail and disappoint (and two versions of ok, OKAY and OK).  So this is a limitation of what we can do with this dataset.
 
 But well do these words correlate with our target?
 
-![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/XGB_per_occur_in_target.png)
+![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/XGB_top20_ratio.png)
 
 From these results, we see that only 30% of the occurrences of the target occurs in correlation with the word great, which isn't much.  This is more than the other words, probably because great can be both an intensifier and a statement of approval.  This is perhaps expected since the importance of each of these features is not that high.
 
 Yet how often do these words show up in the target?
 
-As it turns out they show up a little above average.  So it's a kind of weak correlation, perhaps.
+As it turns out the most important words show up as the most frequent among the important words as well, although when we get towards the right there are discrepancies where the order changes and words like perfect, best and enough aren't considered as being important... perhaps because perfect can also be "not perfect" and best can be something other than the rated product. 
 
-![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/XGB_top11_ratio_in_target.png)
+![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/XGB_top20_freq.png)
 
 This begs the question, how good is our model?
 
 # Model Analysis
 
-Looking all the words, used, we can ask a few questions.  Answering these questions will give us more opportunity to consider the top 11 words.
+Looking all the words, used, we can ask a two questions. 
 
-We can look at the top words that occur in the target and see if those are the same as the most important features (according to XGB).  Conversely we can see the top words not in the target but decided by XGB as being significant (as perhaps they help decide if the review is in the target).  We can also look at the top words in the target not selected by XGB and lastly, the words that are in the target by filtered out by my mentor.
+## Question 1:  Top words in the target but decided by XGB as being not important. 
 
-Let's look at these one by one.
+To find this we can go through the importance given by XGB as 0, and then select those words in the target words.
 
+This yields us 623 results where the word 'like' is the most frequent by far at 3630 occurrences.  The next is dynamic which is at 93.
+
+![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/XGB_not_selected_v2.png)
+
+Most likely this is reasonable as like can be "I like" as a form of approval or it can be an adverb or a preposition.  XGB can't decide what like is on its own, so it shows up as noise.  The rest of the words show up relatively infrequently but have very little indication of judgement.
+
+## Question 2: What are the top words in all the reviews but are not already considered as features?
+
+This goes back to adding more of the words we restricted before running our algorithms.
+
+![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/words_.png)
+
+This analysis nicely segues into the end of this presentation.  Here we see many words like work, guitar, sound, string, amp and pick are related to musical instruments.  Since within the context of this dataset, these are neutral words, we don't really need to look at them.  If we were looking at reviews non-musical instruments, the word "use" probably wouldn't appear as frequently (people wouldn't talk about movies or books in terms of use).  So given our inquiry; if we were building a general alogrithm for looking at all reviews, we might question the use of such a limited dataset.  If this dataset was all we had to work with, we might consider taking these words out (which we did do) as they are noise.  If we had to use this algorithm for non-musical instruments we might consider de-emphasizing them.
+
+## Additional Considerations
+
+One other consideration:  Word combinations.  Combinations of words will predict better which reviews correlate to above average products since more of the semantic meaning is preserved.  But this is beyond the scope of my current experience and it is beyond the necessity of how I need to demonstrate my understanding since the focus isn't on data engineering -- the focus is on the use and limitations of various algorithms.
+
+This concludes this capstone for unit 3.
