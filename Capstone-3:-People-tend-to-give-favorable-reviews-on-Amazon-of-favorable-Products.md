@@ -740,7 +740,7 @@ unless        0.004408
 disappoint    0.004380
 ```
 
-![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/XGB_top_coef.png)
+![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/XGB_top20_ratio.png)
 
 There is a steep drop in significance here, as the size of the importance is not that high, even if it is relatively high.  In consideration of which words, we see that first and foremost people like and approve of the product (good, well, great, quality, nice, fine, love).  After that, they either emphasize some aspect of the product (great, really, much, little) although price is a consideration.  This reliance on positive words is most likely due to the majority class being positive.  In the list of statistically significant words above, we do have some words with negative connotations like fail and disappoint (and two versions of ok, OKAY and OK).  So this is a limitation of what we can do with this dataset.
 
