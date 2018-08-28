@@ -644,7 +644,7 @@ Here we see that XGB gets more penalties as the depth increases.  With more comp
 
 Yet accuracy is what we are after.  So this is a chart of the accuracy.
 
-!()[https://github.com/alexanderlee08/data-science-unit-3/blob/master/XGB_false.png] 
+![](https://github.com/alexanderlee08/data-science-unit-3/blob/master/XGB_false.png)
 
 Here it is very apparent that there is a nice separation between accuracies of all depths, although it is also apparent that at higher depths we attain greater accuracy.
 
