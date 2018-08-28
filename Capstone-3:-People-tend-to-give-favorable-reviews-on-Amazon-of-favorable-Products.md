@@ -285,9 +285,6 @@ lr = LogisticRegression(C=1e9)
 fit = lr.fit(t_X, t_Y.values.ravel())
 
 # Display.
-#print('Coefficients')
-#print(fit.coef_)
-#print(fit.intercept_)
 pred_y_sklearn = lr.predict(v_X)
 
 print('\n Cross Tab')
@@ -295,9 +292,8 @@ print(pd.crosstab(pred_y_sklearn, v_Y.values.ravel()))
 
 print('\n Percentage accuracy')
 print(lr.score(v_X, v_Y.values.ravel()))
-#print(pred_y_sklearn)
+
 from sklearn.metrics import log_loss
-#pred_y_sklearn = lr.predict(v_X)
 print('\n Log loss')
 print(log_loss(v_Y.values.ravel(), pred_y_sklearn))
 
